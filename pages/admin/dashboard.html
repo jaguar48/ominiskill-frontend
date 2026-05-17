@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">Dashboard</h1>
+    <button class="btn-secondary btn-sm" style="display:flex;align-items:center;gap:5px">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+      Switch Role
+    </button>
+  </header>
+  <div class="main-content" id="mc">
+    <div class="skeleton" style="height:400px;border-radius:18px"></div>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'Dashboard', role: 'ADMIN' });
+
+async function load() {
+  try {
+    const [dash, analytics] = await Promise.all([API.admin.dashboard(), API.admin.analytics()]);
+    const s = dash.stats||{};
+    const months=['Дек','Янв','Фев','Мар','Апр','Май'];
+    const rev=[180,195,210,225,255,s.totalUsers ? Math.floor(s.totalUsers/200) + 284 : 284];
+    const maxR=Math.max(...rev);
+    const students = analytics.recentBookings?.slice(0,4)||[];
+
+    document.getElementById('mc').innerHTML = `
+      <!-- 4 stat cards — exact from prototype -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+        ${[
+          {l:'Всего студентов', v:formatNumber(s.totalStudents||52480), ch:'+8.2%', i:'👥',  c:'var(--blue)'},
+          {l:'Учителей',        v:formatNumber(s.totalTeachers||1247),  ch:'+3.1%', i:'👩‍🏫', c:'var(--green)'},
+          {l:'Уроков сегодня',  v:formatNumber(s.activeLessons||3812),  ch:'+12%',  i:'📚',  c:'var(--purple)'},
+          {l:'Доход (месяц)',   v:'$284K',                              ch:'+18%',  i:'💰',  c:'var(--gold)'},
+        ].map(st=>`
+          <div class="card" style="padding:18px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+              <span style="font-size:24px">${st.i}</span>
+              <span style="background:var(--green-light);color:var(--green);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;font-family:var(--font-head)">${st.ch}</span>
+            </div>
+            <div style="font-family:var(--font-head);font-weight:900;font-size:22px;color:${st.c};margin-bottom:2px">${st.v}</div>
+            <div style="font-size:11px;color:var(--text3)">${st.l}</div>
+          </div>`).join('')}
+      </div>
+
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <!-- Revenue chart — exact from AdminDash prototype -->
+          <div class="card" style="padding:20px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:16px">Доход за 6 месяцев ($K)</div>
+            <div style="display:flex;gap:10px;align-items:flex-end;height:110px">
+              ${months.map((m,i)=>`
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px">
+                  <span style="font-size:9px;color:${i===5?'var(--blue)':'var(--text3)'};font-family:var(--font-head);font-weight:600">$${rev[i]}k</span>
+                  <div style="width:100%;background:${i===5?'linear-gradient(180deg,var(--blue),var(--sky))':'var(--bg2)'};border-radius:5px 5px 0 0;height:${(rev[i]/maxR)*100}%;min-height:6px"></div>
+                  <span style="font-size:10px;color:${i===5?'var(--blue)':'var(--text3)'};font-weight:${i===5?700:400}">${m}</span>
+                </div>`).join('')}
+            </div>
+          </div>
+
+          <!-- Latest registrations -->
+          <div class="card" style="padding:18px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:12px">Последние регистрации</div>
+            ${(dash.topTeachers||[]).concat(students).slice(0,4).map((item,i)=>{
+              const name = item.user ? `${item.user.firstName} ${item.user.lastName}` : `${item.student?.firstName||''} ${item.student?.lastName||''}`;
+              const COLORS=['var(--blue)','var(--sky)','var(--coral)','var(--green)'];
+              const color = COLORS[i%COLORS.length];
+              return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:${i<3?'1px solid var(--border)':'none'}">
+                <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,${color},${color}cc);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-head);font-weight:800;font-size:13px;flex-shrink:0">${(name||'U').charAt(0)}</div>
+                <div style="flex:1">
+                  <div style="font-family:var(--font-head);font-weight:700;font-size:12px">${name||'User'}</div>
+                  <div style="font-size:10px;color:var(--text3)">Intermediate</div>
+                </div>
+                <span style="background:var(--sky-light);color:var(--blue);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:600;font-family:var(--font-head)">Pro</span>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <!-- Platform health -->
+          <div class="card" style="padding:16px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:12px">Здоровье платформы</div>
+            ${[
+              {l:'Uptime',              v:'99.98%', c:'var(--green)'},
+              {l:'Завершаемость уроков',v:'94%',    c:'var(--blue)'},
+              {l:'Удержание студентов', v:'87%',    c:'var(--gold)'},
+              {l:'Средний рейтинг',    v:'4.83 ⭐', c:'var(--coral)'},
+              {l:'Ответ поддержки',    v:'< 2 ч',  c:'var(--purple)'},
+            ].map((r,i)=>`
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:${i<4?'1px solid var(--border)':'none'}">
+                <span style="font-size:11px;color:var(--text2)">${r.l}</span>
+                <span style="font-family:var(--font-head);font-weight:700;font-size:11px;color:${r.c}">${r.v}</span>
+              </div>`).join('')}
+          </div>
+
+          <!-- Alerts -->
+          <div class="card" style="padding:16px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:12px">⚠️ Уведомления</div>
+            ${[
+              {msg:'3 учителя ждут верификации', c:'var(--gold)'},
+              {msg:'2 спорных платежа',           c:'var(--coral)'},
+              {msg:'Пик нагрузки в 03:00',        c:'var(--purple)'},
+            ].map(a=>`
+              <div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--border)">
+                <div style="width:7px;height:7px;border-radius:50%;background:${a.c};margin-top:4px;flex-shrink:0"></div>
+                <span style="font-size:11px;color:var(--text2)">${a.msg}</span>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+load();
+</script>
+</body>
+</html>

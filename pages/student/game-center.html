@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Center — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title" id="page-title">Game Center</h1>
+    <div id="topbar-back"></div>
+  </header>
+  <div class="main-content" id="mc"></div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'Games', role: 'STUDENT' });
+
+const GAMES = [
+  {id:'flashcard', title:'Flashcard Match', desc:'Найди пары слов',            icon:'⚡', color:'var(--blue)',   bg:'var(--sky-light)',   xp:50},
+  {id:'scramble',  title:'Word Scramble',   desc:'Собери слово из букв',        icon:'🔤', color:'var(--purple)', bg:'var(--purple-light)',xp:60},
+  {id:'fillin',    title:'Fill the Blank',  desc:'Заполни пропуски',            icon:'✏️', color:'var(--green)',  bg:'var(--green-light)', xp:55},
+  {id:'speed',     title:'Speed Challenge', desc:'Набери слова на скорость',    icon:'⏱️', color:'var(--coral)',  bg:'var(--coral-light)', xp:80},
+  {id:'dragdrop',  title:'Drag & Match',    desc:'Сопоставь слово и значение',  icon:'🎯', color:'var(--gold)',   bg:'var(--gold-light)',  xp:70},
+  {id:'versus',    title:'Versus Mode',     desc:'Сразись с другом!',           icon:'⚔️', color:'var(--blue)',   bg:'var(--sky-light)',   xp:100},
+];
+
+function renderHub() {
+  document.getElementById('page-title').textContent = 'Game Center';
+  document.getElementById('topbar-back').innerHTML = '';
+  document.getElementById('mc').innerHTML = `
+    <div style="background:linear-gradient(135deg,var(--navy),var(--blue));border-radius:18px;padding:18px 22px;margin-bottom:22px;color:#fff">
+      <div style="font-family:var(--font-head);font-weight:900;font-size:17px;margin-bottom:3px">🎮 Игровой центр</div>
+      <div style="font-size:13px;opacity:.8">Зарабатывай XP и улучшай навыки через игры!</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
+      ${GAMES.map(g=>`
+        <div class="card" onclick="openGame('${g.id}')"
+          style="padding:20px;cursor:pointer;transition:transform .15s,box-shadow .15s"
+          onmouseenter="this.style.transform='translateY(-3px)';this.style.boxShadow='var(--shadow-md)'"
+          onmouseleave="this.style.transform='';this.style.boxShadow=''">
+          <div style="width:50px;height:50px;border-radius:14px;background:${g.bg};display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px">${g.icon}</div>
+          <div style="font-family:var(--font-head);font-weight:800;font-size:15px;color:var(--navy);margin-bottom:4px">${g.title}</div>
+          <div style="color:var(--text3);font-size:12px;margin-bottom:12px;line-height:1.5">${g.desc}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="background:${g.bg};color:${g.color};border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;font-family:var(--font-head)">+${g.xp} XP</span>
+            <button class="btn-primary btn-sm">Играть</button>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function openGame(id) {
+  const g = GAMES.find(x=>x.id===id);
+  document.getElementById('page-title').textContent = `${g.icon} ${g.title}`;
+  document.getElementById('topbar-back').innerHTML = `
+    <button onclick="renderHub()" style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:8px;display:flex;cursor:pointer">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    </button>`;
+
+  if (id==='speed') { renderSpeedGame(); return; }
+  if (id==='flashcard') { renderFlashcardGame(); return; }
+  if (id==='fillin') { renderFillIn(); return; }
+
+  document.getElementById('mc').innerHTML = `
+    <div style="text-align:center;padding:40px 0">
+      <div style="font-size:56px;margin-bottom:16px">${g.icon}</div>
+      <div style="font-family:var(--font-head);font-weight:900;font-size:24px;margin-bottom:8px">${g.title}</div>
+      <p style="color:var(--text2);margin-bottom:24px">Скоро будет доступно!</p>
+      <span style="background:${g.bg};color:${g.color};border-radius:99px;padding:4px 14px;font-size:13px;font-weight:600;font-family:var(--font-head)">+${g.xp} XP за победу</span>
+    </div>`;
+}
+
+// ── Speed Challenge ───────────────────────────────────────
+const WORDS = ['apple','brave','cloud','dance','earth','flame','grace','happy','input','joker','light','magic','night','ocean','pearl','queen','river','smile','trust','unity'];
+let spRunning=false, spDone=false, spScore=0, spCur=0, spTime=30, spTimer=null;
+
+function renderSpeedGame() {
+  document.getElementById('mc').innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px">
+      <div style="width:100%;max-width:420px;text-align:center" id="speed-inner">
+        <div style="font-size:48px;margin-bottom:12px">⚡</div>
+        <p style="color:var(--text2);margin-bottom:20px">Набери как можно больше слов за 30 секунд!</p>
+        <button class="btn-primary btn-lg" onclick="startSpeed()">Старт!</button>
+      </div>
+    </div>`;
+  spRunning=false; spDone=false; spScore=0; spCur=0; spTime=30;
+}
+
+function startSpeed() {
+  spRunning=true;
+  spTimer = setInterval(()=>{
+    spTime--;
+    const el=document.getElementById('sp-timer');
+    if(el){ el.textContent=spTime; const c=spTime<=10?'var(--coral)':spTime<=20?'var(--gold)':'var(--green)'; el.style.color=c; el.parentElement.style.borderColor=c; }
+    if(spTime<=0){ clearInterval(spTimer); endSpeed(); }
+  },1000);
+  renderSpeedActive();
+}
+
+function renderSpeedActive() {
+  const c = spTime<=10?'var(--coral)':spTime<=20?'var(--gold)':'var(--green)';
+  document.getElementById('speed-inner').innerHTML = `
+    <div id="sp-timer-wrap" style="width:68px;height:68px;border-radius:50%;margin:0 auto 18px;background:${c}22;border:4px solid ${c};display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-weight:900;font-size:26px;color:${c}">
+      <span id="sp-timer">${spTime}</span>
+    </div>
+    <div class="card" style="padding:22px;margin-bottom:14px">
+      <div style="font-family:var(--font-head);font-weight:900;font-size:30px;letter-spacing:4px;margin-bottom:10px">${WORDS[spCur%WORDS.length]}</div>
+      <input id="sp-input" autofocus oninput="checkWord(this.value)"
+        style="width:100%;padding:12px;border-radius:10px;border:2px solid var(--border);font-size:16px;font-family:var(--font-head);font-weight:700;text-align:center;outline:none"
+        placeholder="Введите слово..." />
+    </div>
+    <div style="font-family:var(--font-head);font-weight:800;font-size:16px">Счёт: <span style="color:var(--blue)">${spScore} XP</span></div>`;
+  document.getElementById('sp-input')?.focus();
+}
+
+function checkWord(v) {
+  if(v.toLowerCase()===WORDS[spCur%WORDS.length]){ spScore+=10; spCur++; renderSpeedActive(); }
+}
+
+function endSpeed() {
+  spDone=true;
+  document.getElementById('speed-inner').innerHTML = `
+    <div style="background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border-radius:20px;padding:28px;margin-bottom:18px">
+      <div style="font-size:36px;margin-bottom:8px">🏆</div>
+      <div style="font-family:var(--font-head);font-weight:900;font-size:22px">Время вышло!</div>
+      <div style="opacity:.9;margin-top:4px">+${spScore} XP · ${spCur} слов</div>
+    </div>
+    <button class="btn-secondary btn-md" onclick="renderSpeedGame()">Снова</button>`;
+}
+
+// ── Flashcard Match ───────────────────────────────────────
+const FC_PAIRS = [
+  {word:'Sincerely',   def:'С уважением'},
+  {word:'Regarding',   def:'Относительно'},
+  {word:'Attached',    def:'Во вложении'},
+  {word:'Inquire',     def:'Узнавать'},
+  {word:'Formal',      def:'Официальный'},
+  {word:'Colleague',   def:'Коллега'},
+];
+let fcMatched=new Set(), fcSel=null;
+
+function renderFlashcardGame() {
+  fcMatched=new Set(); fcSel=null;
+  const items = [...FC_PAIRS.map(p=>({id:p.word,text:p.word,type:'word'})),
+                 ...FC_PAIRS.map(p=>({id:p.word,text:p.def,type:'def'}))].sort(()=>Math.random()-.5);
+  document.getElementById('mc').innerHTML = `
+    <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:13px;color:var(--text3)">Найди все пары!</span>
+      <span id="fc-matches" style="font-family:var(--font-head);font-weight:700;font-size:13px;color:var(--green)">0 / ${FC_PAIRS.length}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px" id="fc-grid">
+      ${items.map((item,i)=>`
+        <div onclick="fcClick('${item.id}','${item.type}',${i},this)"
+          id="fc-${i}" data-id="${item.id}" data-type="${item.type}"
+          style="background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:12px 8px;text-align:center;font-size:12px;font-family:var(--font-head);font-weight:600;cursor:pointer;min-height:60px;display:flex;align-items:center;justify-content:center;transition:all .15s">
+          ${item.text}
+        </div>`).join('')}
+    </div>`;
+}
+
+function fcClick(id, type, idx, el) {
+  const elId = `fc-${idx}`;
+  if (el.style.opacity==='0') return;
+  if (fcSel) {
+    if (fcSel.id===id && fcSel.type!==type) {
+      // Match!
+      [document.getElementById(fcSel.elId), el].forEach(e=>{e.style.transition='opacity .4s'; e.style.opacity='0';});
+      fcMatched.add(id);
+      document.getElementById('fc-matches').textContent = `${fcMatched.size} / ${FC_PAIRS.length}`;
+      fcSel=null;
+      if(fcMatched.size===FC_PAIRS.length){ setTimeout(()=>{ Toast.success('🎉 Все пары найдены! +50 XP'); },400); }
+    } else {
+      document.getElementById(fcSel.elId).style.borderColor='var(--border)'; document.getElementById(fcSel.elId).style.background='var(--surface)';
+      el.style.borderColor='var(--coral)'; el.style.background='var(--coral-light)';
+      setTimeout(()=>{ el.style.borderColor='var(--border)'; el.style.background='var(--surface)'; },600);
+      fcSel=null;
+    }
+  } else {
+    fcSel = {id, type, elId};
+    el.style.borderColor='var(--blue)'; el.style.background='var(--sky-light)';
+  }
+}
+
+// ── Fill in the Blank ─────────────────────────────────────
+const FILL_QS = [
+  {sentence:'I am writing to ___ about the meeting.', answer:'inquire', hint:'to ask formally'},
+  {sentence:'Please find the report ___ to this email.', answer:'attached', hint:'included with'},
+  {sentence:'I look ___ to your response.', answer:'forward', hint:'anticipate'},
+  {sentence:'With ___ regards, John.', answer:'kind', hint:'friendly formal'},
+  {sentence:'Thank you for your ___ response.', answer:'prompt', hint:'quick'},
+];
+let fillIdx=0, fillScore=0;
+
+function renderFillIn() {
+  fillIdx=0; fillScore=0;
+  renderFillQ();
+}
+
+function renderFillQ() {
+  if(fillIdx>=FILL_QS.length){ renderFillDone(); return; }
+  const q=FILL_QS[fillIdx];
+  document.getElementById('mc').innerHTML = `
+    <div style="max-width:520px;margin:0 auto">
+      <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+        <span style="font-family:var(--font-head);font-weight:700;font-size:13px;color:var(--text2)">${fillIdx+1}/${FILL_QS.length}</span>
+        <span style="font-family:var(--font-head);font-weight:700;font-size:13px;color:var(--blue)">${fillScore} XP</span>
+      </div>
+      <div style="background:var(--bg2);border-radius:99px;height:7px;overflow:hidden;margin-bottom:20px"><div style="height:100%;width:${(fillIdx/FILL_QS.length)*100}%;background:linear-gradient(90deg,var(--blue),var(--sky));border-radius:99px"></div></div>
+      <div class="card" style="padding:24px;text-align:center;margin-bottom:16px">
+        <p style="font-family:var(--font-head);font-weight:700;font-size:17px;color:var(--navy);line-height:1.6">${q.sentence.replace('___','<input id="fill-inp" style="width:100px;border:none;border-bottom:2px solid var(--blue);text-align:center;font-family:var(--font-head);font-weight:700;font-size:16px;outline:none;background:transparent;color:var(--blue)" placeholder="___"/>')}</p>
+        <div style="font-size:12px;color:var(--text3);margin-top:8px">Подсказка: ${q.hint}</div>
+      </div>
+      <button class="btn-primary btn-md" style="width:100%" onclick="checkFill('${q.answer}')">Проверить</button>
+    </div>`;
+  document.getElementById('fill-inp')?.focus();
+}
+
+function checkFill(correct) {
+  const val = document.getElementById('fill-inp')?.value?.trim().toLowerCase();
+  if(val===correct){ fillScore+=15; Toast.success('✓ Верно! +15 XP'); }
+  else { Toast.error(`✗ Правильный ответ: ${correct}`); }
+  fillIdx++;
+  setTimeout(renderFillQ, 800);
+}
+
+function renderFillDone() {
+  document.getElementById('mc').innerHTML = `
+    <div style="max-width:400px;margin:0 auto;text-align:center;padding:40px 0">
+      <div style="font-size:48px;margin-bottom:12px">🎉</div>
+      <div style="font-family:var(--font-head);font-weight:900;font-size:24px;margin-bottom:8px">Упражнение завершено!</div>
+      <div style="font-size:16px;color:var(--text2);margin-bottom:24px">+${fillScore} XP заработано</div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn-secondary btn-md" onclick="renderHub()">Игры</button>
+        <button class="btn-primary btn-md" onclick="renderFillIn()">Ещё раз</button>
+      </div>
+    </div>`;
+}
+
+renderHub();
+</script>
+</body>
+</html>

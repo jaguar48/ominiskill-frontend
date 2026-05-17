@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAQ — OmniSkill Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/main.css" />
+  <style>body{background:var(--bg)}.pub-nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:70px}.pub-content{max-width:860px;margin:0 auto;padding:100px 24px 80px}</style>
+</head>
+<body>
+<nav class="pub-nav">
+  <a href="/index.html" style="display:flex;align-items:center;gap:10px">
+    <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--blue),var(--sky));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px">⚡</div>
+    <span style="font-family:var(--font-head);font-weight:900;font-size:18px;color:var(--navy)">Omni<span style="color:var(--blue)">Skill</span></span>
+  </a>
+  <div style="display:flex;gap:10px">
+    <a href="/login.html" class="btn btn-ghost btn-md">Login</a>
+    <a href="/login.html" class="btn btn-primary btn-md">Get Started</a>
+  </div>
+</nav>
+<div class="pub-content">
+  <div class="section-tag">❓ FAQ</div>
+  <h1 style="font-family:var(--font-head);font-weight:900;font-size:40px;color:var(--navy);margin-bottom:12px">Frequently Asked Questions</h1>
+  <p style="font-size:16px;color:var(--text-2);margin-bottom:40px">Can't find what you're looking for? <a href="/pages/public/contact.html" style="color:var(--blue);font-weight:600">Contact us</a>.</p>
+  <div id="faqs" style="display:flex;flex-direction:column;gap:10px;max-width:720px"></div>
+</div>
+<script>
+const FAQS = [
+  ['How do I book a lesson?','After registering, go to Find a Teacher, choose a teacher, select a time slot and confirm. You\'ll receive a reminder 15 minutes before the lesson.'],
+  ['Can I change my teacher?','Yes, at any time. You can try different teachers and choose whoever you\'re most comfortable with.'],
+  ['Is the platform suitable for 3-year-olds?','Yes! We have a special interface for toddlers (3-5): large colorful buttons, short 15-20 minute lessons with parental involvement.'],
+  ['What if I miss a lesson?','You can cancel up to 12 hours before the lesson for free. Rescheduling is available from your dashboard.'],
+  ['How do payments work?','We accept credit cards, SBP, YuMoney and crypto. Prices are shown in USD and RUB.'],
+  ['Are certificates recognized?','Our digital certificates are great for resumes. For IELTS/TOEFL we prepare you for official exams.'],
+  ['How long until I see results?','Most students see improvement within 4-8 weeks with 3-4 lessons per week.'],
+  ['Can I pause my subscription?','Yes, pause or cancel anytime from your profile settings with no penalty.'],
+];
+document.getElementById('faqs').innerHTML = FAQS.map(([q,a],i) => `
+  <div style="background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden">
+    <div onclick="toggle(${i})" style="padding:18px 22px;font-family:var(--font-head);font-weight:700;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;color:var(--navy);user-select:none">
+      ${q} <span id="arr-${i}" style="color:var(--blue);transition:.2s;display:inline-block">▾</span>
+    </div>
+    <div id="ans-${i}" style="display:none;padding:0 22px 18px;font-size:13px;color:var(--text-2);line-height:1.7">${a}</div>
+  </div>`).join('');
+
+function toggle(i) {
+  const ans = document.getElementById('ans-'+i);
+  const arr = document.getElementById('arr-'+i);
+  const open = ans.style.display !== 'none';
+  ans.style.display = open ? 'none' : 'block';
+  arr.style.transform = open ? 'none' : 'rotate(180deg)';
+}
+</script>
+</body>
+</html>

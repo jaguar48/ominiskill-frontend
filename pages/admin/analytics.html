@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revenue — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar"><h1 class="page-topbar-title">Revenue</h1></header>
+  <div class="main-content" id="mc">
+    <div class="skeleton" style="height:400px;border-radius:18px"></div>
+  </div>
+</div>
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'Revenue', role: 'ADMIN' });
+
+async function load() {
+  try {
+    const rev = await API.earnings.adminOverview();
+    // 4 stat cards — exact from prototype AdminRevenue
+    const STATS = [
+      {l:'Май',   v:`$${(rev.totalRevenue||284000).toLocaleString('en',{notation:'compact'})}`, c:'var(--gold)'},
+      {l:'MRR',   v:`$${(rev.mrr||284000).toLocaleString('en',{notation:'compact'})}`,          c:'var(--blue)'},
+      {l:'ARPU',  v:`$${(rev.arpu||54.20).toFixed(2)}`,                                          c:'var(--green)'},
+      {l:'Отток', v:`${(rev.churn||2.3).toFixed(1)}%`,                                           c:'var(--coral)'},
+    ];
+
+    // Mock transactions
+    const TXNS = [
+      {u:'Priya Sharma', p:'Premium', a:99,  d:'4 мая',  r:false},
+      {u:'Miguel Torres',p:'Pro',     a:49,  d:'4 мая',  r:false},
+      {u:'Alex Morgan',  p:'Pro',     a:49,  d:'3 мая',  r:false},
+      {u:'Li Wei',       p:'Premium', a:99,  d:'3 мая',  r:false},
+      {u:'Sofia K.',     p:'Pro',     a:49,  d:'2 мая',  r:true},
+    ];
+    const txns = (rev.recentTransactions||[]).length ? rev.recentTransactions.map(t=>({
+      u: t.user?.firstName+' '+t.user?.lastName,
+      p: t.plan||'Pro',
+      a: Number(t.amountUsd).toFixed(0),
+      d: formatDate(t.createdAt),
+      r: t.type==='REFUND',
+    })) : TXNS;
+
+    document.getElementById('mc').innerHTML = `
+      <!-- 4 stats — exact from prototype -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+        ${STATS.map(s=>`
+          <div class="card" style="padding:16px;text-align:center">
+            <div style="font-family:var(--font-head);font-weight:900;font-size:20px;color:${s.c};margin-bottom:3px">${s.v}</div>
+            <div style="font-size:11px;color:var(--text3)">${s.l}</div>
+          </div>`).join('')}
+      </div>
+
+      <!-- Transactions table — exact from prototype -->
+      <div class="card" style="padding:18px">
+        <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:12px">Последние транзакции</div>
+        <table class="data-table">
+          <thead><tr>
+            ${['Студент','Подписка','Сумма','Дата','Статус'].map(h=>`<th>${h}</th>`).join('')}
+          </tr></thead>
+          <tbody>
+            ${txns.map(t=>`
+              <tr>
+                <td style="font-family:var(--font-head);font-weight:600;font-size:12px">${t.u}</td>
+                <td><span style="background:${t.p==='Premium'?'var(--purple-light)':'var(--sky-light)'};color:${t.p==='Premium'?'var(--purple)':'var(--blue)'};border-radius:99px;padding:3px 10px;font-size:11px;font-weight:600;font-family:var(--font-head)">${t.p}</span></td>
+                <td style="font-family:var(--font-head);font-weight:700;color:var(--green)">$${t.a}</td>
+                <td style="font-size:11px;color:var(--text3)">${t.d}</td>
+                <td><span style="background:${t.r?'var(--coral-light)':'var(--green-light)'};color:${t.r?'var(--coral)':'var(--green)'};border-radius:99px;padding:3px 10px;font-size:11px;font-weight:600;font-family:var(--font-head)">${t.r?'Возврат':'Оплачено'}</span></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — OmniSkill Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../css/variables.css" />
+  <link rel="stylesheet" href="../../css/dashboard.css" />
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">Dashboard</h1>
+    <div style="display:flex;gap:10px">
+      <button class="btn-secondary btn-sm">Switch Role</button>
+    </div>
+  </header>
+  <div class="main-content">
+
+    <!-- Teacher welcome banner — green gradient from prototype -->
+    <div style="background:linear-gradient(135deg,#065f46,var(--green));border-radius:18px;padding:22px 26px;margin-bottom:22px;color:#fff;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:12px;opacity:.75;margin-bottom:3px" id="t-greeting">Привет, Teacher 👋</div>
+        <div style="font-family:var(--font-head);font-weight:900;font-size:19px;margin-bottom:6px" id="t-title">Loading...</div>
+        <div style="display:flex;gap:14px;font-size:12px;opacity:.85" id="t-stats"></div>
+      </div>
+      <button class="btn-ghost btn-md" onclick="location.href='../../pages/teacher/schedule.html'"
+        style="color:#fff;border:2px solid rgba(255,255,255,.3);border-radius:11px">Расписание</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px">
+      <!-- LEFT -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <!-- Today's lessons — green highlight from prototype -->
+        <div class="card" style="padding:18px">
+          <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--navy);margin-bottom:12px">Уроки сегодня</div>
+          <div id="today-lessons"><div class="skeleton" style="height:60px"></div></div>
+        </div>
+
+        <!-- Students list -->
+        <div class="card" style="padding:18px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--navy)">Мои студенты</div>
+            <button class="btn-ghost btn-sm" onclick="location.href='../../pages/teacher/students.html'" style="font-size:12px">Все</button>
+          </div>
+          <div id="student-list"><div class="skeleton" style="height:100px"></div></div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <!-- Earnings card — green gradient -->
+        <div style="background:linear-gradient(135deg,#065f46,var(--green));border-radius:18px;padding:18px;color:#fff">
+          <div style="font-size:11px;opacity:.75;margin-bottom:2px">Этот месяц</div>
+          <div style="font-family:var(--font-head);font-weight:900;font-size:26px;margin-bottom:4px" id="t-earnings">$0</div>
+          <div style="font-size:11px;opacity:.75;margin-bottom:8px" id="t-lessons-count">0 уроков</div>
+          <div id="t-pbar"></div>
+        </div>
+
+        <!-- Stats -->
+        <div class="card" style="padding:14px" id="t-stats-card">
+          <div class="skeleton" style="height:120px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../../js/config.js"></script>
+<script src="../../js/auth.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/utils.js"></script>
+<script src="../../js/components/toast.js"></script>
+<script src="../../js/components/modal.js"></script>
+<script src="../../js/components/ui.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/page.js"></script>
+<script>
+  Page.init({ title: 'Dashboard', role: 'TEACHER' });
+
+  async function load() {
+    const user = Auth.getUser();
+    document.getElementById('t-greeting').textContent = `Привет, ${user.firstName} 👋`;
+    try {
+      const [earnings, schedule, studentsRes] = await Promise.all([
+        API.teachers.myEarnings(),
+        API.bookings.teacherSchedule(1),
+        API.teachers.myStudents(1),
+      ]);
+
+      const today = (schedule.data||[]).filter(b => {
+        const d = new Date(b.lesson?.scheduledAt||b.scheduledAt);
+        return d.toDateString() === new Date().toDateString();
+      });
+
+      document.getElementById('t-title').textContent =
+        today.length > 0 ? `${today.length} урок сегодня` : 'Нет уроков сегодня';
+      document.getElementById('t-stats').innerHTML =
+        `<span>⭐ ${earnings.rating?.toFixed(1)||4.9} рейтинг</span><span>👥 ${earnings.totalStudents||0} студентов</span><span>💰 $${earnings.estimatedEarnings?.toFixed(0)||0} этот месяц</span>`;
+
+      // Today lessons — green-light bg from prototype
+      document.getElementById('today-lessons').innerHTML = today.length === 0
+        ? `<div style="text-align:center;padding:16px 0;color:var(--text3);font-size:13px">Нет уроков сегодня</div>`
+        : today.map(b => `
+          <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--green-light);border-radius:12px;margin-bottom:8px;border:1px solid var(--green)">
+            <div style="width:40px;height:40px;border-radius:9px;background:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            </div>
+            <div style="flex:1">
+              <div style="font-family:var(--font-head);font-weight:700;font-size:13px">${b.lesson?.title||b.subject||'Урок'}</div>
+              <div style="font-size:11px;color:var(--text2)">${formatDateTime(b.lesson?.scheduledAt)} · Студент</div>
+            </div>
+            <button class="btn-green btn-sm" onclick="location.href='../../pages/teacher/live-lesson.html'">Начать</button>
+          </div>`).join('');
+
+      // Students
+      const students = studentsRes.data || [];
+      document.getElementById('student-list').innerHTML = students.length === 0
+        ? `<div style="font-size:13px;color:var(--text3);text-align:center;padding:16px">Нет студентов</div>`
+        : students.slice(0,3).map((s,i) => `
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:${i<2?'1px solid var(--border)':'none'}">
+            ${UI.avatar(s.avatarUrl, s.firstName+' '+s.lastName, 34)}
+            <div style="flex:1">
+              <div style="font-family:var(--font-head);font-weight:700;font-size:12px">${s.firstName} ${s.lastName}</div>
+              <div style="font-size:10px;color:var(--text3)">${s.studentProfile?.englishLevel||'—'}</div>
+            </div>
+            <div style="width:70px">${pbar(s.gamification?.xp ? Math.min(100, Math.round(s.gamification.xp/30)) : 30, 'var(--blue)', 5, 'var(--bg2)')}</div>
+          </div>`).join('');
+
+      // Earnings card
+      document.getElementById('t-earnings').textContent = `$${earnings.estimatedEarnings?.toFixed(0)||0}`;
+      document.getElementById('t-lessons-count').textContent = `${earnings.completedLessons||0} уроков`;
+      document.getElementById('t-pbar').innerHTML = pbar(75);
+
+      // Stats card
+      document.getElementById('t-stats-card').innerHTML = [
+        { l:'Студентов',     v: earnings.totalStudents||0,                    c:'var(--green)'  },
+        { l:'Уроков всего',  v: earnings.completedLessons||0,                 c:'var(--blue)'   },
+        { l:'Рейтинг',       v: (earnings.rating?.toFixed(1)||'4.9') + ' ⭐', c:'var(--gold)'   },
+        { l:'Завершаемость', v: '97%',                                         c:'var(--purple)' },
+      ].map((s,i) => `
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:${i<3?'1px solid var(--border)':'none'}">
+          <span style="font-size:12px;color:var(--text2)">${s.l}</span>
+          <span style="font-family:var(--font-head);font-weight:700;font-size:12px;color:${s.c}">${s.v}</span>
+        </div>`).join('');
+
+    } catch (err) { Toast.error(err.message); }
+  }
+  load();
+</script>
+</body>
+</html>

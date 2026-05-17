@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog — OmniSkill Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/main.css" />
+  <style>body{background:var(--bg)}.pub-nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:70px}.pub-content{max-width:960px;margin:0 auto;padding:100px 24px 80px}</style>
+</head>
+<body>
+<nav class="pub-nav">
+  <a href="/index.html" style="display:flex;align-items:center;gap:10px">
+    <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--blue),var(--sky));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px">⚡</div>
+    <span style="font-family:var(--font-head);font-weight:900;font-size:18px;color:var(--navy)">Omni<span style="color:var(--blue)">Skill</span></span>
+  </a>
+  <div style="display:flex;gap:10px">
+    <a href="/login.html" class="btn btn-ghost btn-md">Login</a>
+    <a href="/login.html" class="btn btn-primary btn-md">Get Started</a>
+  </div>
+</nav>
+
+<div class="pub-content">
+  <div class="section-tag">📝 Blog</div>
+  <h1 style="font-family:var(--font-head);font-weight:900;font-size:40px;color:var(--navy);margin-bottom:12px">Learning Resources</h1>
+  <p style="font-size:16px;color:var(--text-2);margin-bottom:40px">Tips, guides, and news from the OmniSkill Center team.</p>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px">
+    ${[
+      { tag:'English Tips', title:'10 Ways to Improve Your English Vocabulary Fast', date:'March 2026', icon:'🇬🇧', color:'#dbeafe', read:'5 min' },
+      { tag:'IELTS', title:'IELTS Band 7+ — What It Really Takes', date:'February 2026', icon:'📝', color:'#fef3c7', read:'8 min' },
+      { tag:'Programming', title:'Why Learn JavaScript in 2026? A Complete Guide', date:'February 2026', icon:'💻', color:'#ede9fe', read:'6 min' },
+      { tag:'Kids Learning', title:'How to Make English Fun for Kids Under 10', date:'January 2026', icon:'🎈', color:'#fce7f3', read:'4 min' },
+      { tag:'Study Tips', title:'The Science Behind Daily Streaks and Why They Work', date:'January 2026', icon:'🔥', color:'#d1fae5', read:'5 min' },
+      { tag:'Teacher Tips', title:'Building a 5-Star Teaching Profile on OmniSkill', date:'December 2025', icon:'⭐', color:'#fef9c3', read:'7 min' },
+    ].map(p => `
+      <div class="card card-hover" style="padding:0;overflow:hidden;cursor:pointer">
+        <div style="height:100px;background:${p.color};display:flex;align-items:center;justify-content:center;font-size:48px">${p.icon}</div>
+        <div style="padding:20px">
+          <div style="font-size:11px;font-weight:700;color:var(--blue);font-family:var(--font-head);margin-bottom:8px">${p.tag}</div>
+          <div style="font-family:var(--font-head);font-weight:800;font-size:15px;color:var(--navy);line-height:1.4;margin-bottom:12px">${p.title}</div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-4)">
+            <span>${p.date}</span>
+            <span>${p.read} read</span>
+          </div>
+        </div>
+      </div>`).join('')}
+  </div>
+</div>
+</body>
+</html>

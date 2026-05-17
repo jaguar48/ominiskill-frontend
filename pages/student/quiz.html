@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/variables.css">
+<link rel="stylesheet" href="../../css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title" id="page-title">Quiz</h1>
+    <div id="topbar-back"></div>
+  </header>
+  <div class="main-content" id="mc"></div>
+</div>
+
+<script src="../../js/config.js"></script>
+<script src="../../js/auth.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/utils.js"></script>
+<script src="../../js/components/toast.js"></script>
+<script src="../../js/components/modal.js"></script>
+<script src="../../js/components/ui.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/page.js"></script>
+<script>
+Page.init({ title: 'Quiz', role: 'STUDENT' });
+
+const QUIZZES = [
+  {id:1, title:'Business English', q:5, time:'5 мин', diff:'Intermediate', c:'var(--blue)'},
+  {id:2, title:'English Grammar',  q:8, time:'8 мин', diff:'Advanced',     c:'var(--purple)'},
+  {id:3, title:'IELTS Preparation',q:10,time:'12 мин',diff:'Advanced',     c:'var(--gold)'},
+];
+
+const QS = [
+  {q:"Which sentence uses the correct article?", opts:["I need an advice.","I need a advice.","I need the advice.","I need advice."], a:3, ex:"'Advice' is uncountable — no article needed."},
+  {q:"'She is responsible ___ the project.'",    opts:["for","of","to","at"],                                                         a:0, ex:"'Responsible for' is the correct phrase."},
+  {q:"What does 'circumspect' mean?",            opts:["Excited","Wary and careful","Reckless","Sad"],                               a:1, ex:"Circumspect = careful to consider consequences."},
+  {q:"Best formal email sign-off?",              opts:["Bye!","Cheers,","Yours sincerely,","Later"],                                  a:2, ex:"'Yours sincerely' is correct after knowing the name."},
+  {q:"'Neither she nor her friends ___ ready.'", opts:["was","were","is","are"],                                                      a:1, ex:"Verb agrees with the nearest noun (friends = plural)."},
+];
+
+let state = 'list', qIdx = 0, answers = [], sel = null, submitted = false;
+
+function renderList() {
+  state='list';
+  document.getElementById('page-title').textContent='Quiz';
+  document.getElementById('topbar-back').innerHTML='';
+  document.getElementById('mc').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px">
+      ${QUIZZES.map(qz=>`
+        <div class="card" style="padding:20px">
+          <div style="width:40px;height:40px;border-radius:11px;background:${qz.c}22;display:flex;align-items:center;justify-content:center;margin-bottom:10px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${qz.c}" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div style="font-family:var(--font-head);font-weight:800;font-size:15px;color:var(--navy);margin-bottom:4px">${qz.title}</div>
+          <div style="font-size:12px;color:var(--text3);margin-bottom:4px">${qz.q} вопросов · ${qz.time}</div>
+          <span style="background:${qz.c}22;color:${qz.c};border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;font-family:var(--font-head)">${qz.diff}</span>
+          <button class="btn-primary btn-sm" style="width:100%;margin-top:12px" onclick="startQuiz()">Начать тест</button>
+        </div>`).join('')}
+    </div>
+
+    <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--navy);margin-bottom:12px">Последние результаты</div>
+    ${[{t:'English Grammar',s:80,d:'Вчера',c:'var(--purple)'},{t:'Business English',s:95,d:'3 дня назад',c:'var(--blue)'}].map(r=>`
+      <div class="card" style="padding:13px 16px;display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <div style="width:42px;height:42px;border-radius:11px;background:${r.c}22;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <span style="font-family:var(--font-head);font-weight:900;font-size:13px;color:${r.c}">${r.s}%</span>
+        </div>
+        <div style="flex:1">
+          <div style="font-family:var(--font-head);font-weight:700;font-size:13px">${r.t}</div>
+          <div style="font-size:11px;color:var(--text3)">${r.d}</div>
+        </div>
+        <div style="width:80px">${pbar(r.s, r.c, 6)}</div>
+      </div>`).join('')}
+  `;
+}
+
+function startQuiz() {
+  state='taking'; qIdx=0; answers=[]; sel=null; submitted=false;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const cq = QS[qIdx];
+  document.getElementById('page-title').textContent = `Вопрос ${qIdx+1} из ${QS.length}`;
+  document.getElementById('topbar-back').innerHTML = `
+    <button onclick="renderList()" style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:8px;display:flex;cursor:pointer">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>`;
+
+  document.getElementById('mc').innerHTML = `
+    <div style="max-width:520px;margin:0 auto">
+      <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+        <span style="font-size:13px;color:var(--text2);font-family:var(--font-head);font-weight:700">${qIdx+1}/${QS.length}</span>
+      </div>
+      ${pbar((qIdx/QS.length)*100)}
+      <div class="card" style="padding:22px;margin-top:18px;margin-bottom:12px">
+        <p style="font-family:var(--font-head);font-weight:700;font-size:16px;line-height:1.5;color:var(--navy)">${cq.q}</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px" id="opts">
+        ${cq.opts.map((o,i)=>{
+          let bg='var(--surface)',bc='var(--border)',tc='var(--text)';
+          if(submitted){
+            if(i===cq.a){bg='var(--green-light)';bc='var(--green)';tc='var(--green)';}
+            else if(i===sel){bg='var(--coral-light)';bc='var(--coral)';tc='var(--coral)';}
+          } else if(i===sel){bg='var(--sky-light)';bc='var(--sky)';tc='var(--blue)';}
+          return `<button id="opt-${i}" onclick="selectOpt(${i})"
+            style="padding:13px 16px;border-radius:11px;font-family:var(--font-head);font-weight:600;font-size:14px;background:${bg};border:2px solid ${bc};color:${tc};text-align:left;display:flex;gap:10px;align-items:center;cursor:pointer;transition:all .15s">
+            <span style="width:28px;height:28px;border-radius:8px;background:rgba(0,0,0,.06);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">${String.fromCharCode(65+i)}</span>
+            ${o}
+          </button>`;
+        }).join('')}
+      </div>
+      ${submitted ? `
+        <div style="background:${sel===cq.a?'var(--green-light)':'var(--coral-light)'};border-radius:12px;padding:12px 16px;margin-bottom:12px;font-size:13px;color:${sel===cq.a?'var(--green)':'var(--coral)'}">
+          ${sel===cq.a?'✓ Верно! ':'✗ Неверно. '}${cq.ex}
+        </div>
+        <button class="btn-primary btn-md" style="width:100%" onclick="nextQ()">${qIdx<QS.length-1?'Следующий →':'Результаты'}</button>
+      ` : `<button class="btn-primary btn-md" style="width:100%" onclick="submitQ()" ${sel===null?'disabled':''}>Ответить</button>`}
+    </div>`;
+}
+
+function selectOpt(i) { if(submitted)return; sel=i; renderQuestion(); }
+function submitQ() { if(sel===null)return; submitted=true; answers.push(sel); renderQuestion(); }
+function nextQ() {
+  if(qIdx<QS.length-1){ qIdx++; sel=null; submitted=false; renderQuestion(); }
+  else renderResults();
+}
+
+function renderResults() {
+  const score = answers.filter((a,i)=>a===QS[i]?.a).length;
+  const pct = Math.round((score/QS.length)*100);
+  const great = pct>=80, ok = pct>=60;
+  document.getElementById('page-title').textContent = 'Результаты';
+  document.getElementById('topbar-back').innerHTML = '';
+  document.getElementById('mc').innerHTML = `
+    <div style="max-width:420px;margin:0 auto;text-align:center">
+      <div style="background:${great?'linear-gradient(135deg,var(--green),var(--blue))':ok?'linear-gradient(135deg,var(--blue),var(--sky))':'linear-gradient(135deg,var(--coral),#c0392b)'};color:#fff;border-radius:22px;padding:34px;margin-bottom:18px">
+        <div style="font-size:44px;margin-bottom:8px">${great?'🏆':ok?'⭐':'💪'}</div>
+        <div style="font-family:var(--font-head);font-weight:900;font-size:34px">${pct}%</div>
+        <div style="opacity:.9;margin-top:4px">${score}/${QS.length} верных</div>
+        <div style="margin-top:8px;font-size:14px;opacity:.85">${great?'Отлично! 🎉':ok?'Хороший результат!':'Продолжайте практику!'}</div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn-secondary btn-md" style="flex:1" onclick="renderList()">Назад</button>
+        <button class="btn-primary btn-md" style="flex:1" onclick="startQuiz()">Повторить</button>
+      </div>
+    </div>`;
+}
+
+renderList();
+</script>
+</body>
+</html>

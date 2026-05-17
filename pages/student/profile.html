@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">Profile</h1>
+  </header>
+  <div class="main-content">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:800px">
+
+      <!-- Left: avatar + stats card -->
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card" style="padding:24px;text-align:center" id="profile-card">
+          <div class="skeleton" style="height:200px"></div>
+        </div>
+      </div>
+
+      <!-- Right: settings cards -->
+      <div style="display:flex;flex-direction:column;gap:12px" id="settings-col">
+        <div class="skeleton card" style="height:200px"></div>
+        <div class="skeleton card" style="height:180px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'Profile', role: 'STUDENT' });
+let editing = false;
+
+async function load() {
+  try {
+    const [profile, certs] = await Promise.all([API.auth.me(), API.certificates.mine()]);
+    const g = profile.gamification || {};
+    const name = `${profile.firstName||''} ${profile.lastName||''}`.trim();
+
+    // Profile card — exact from prototype
+    document.getElementById('profile-card').innerHTML = `
+      <div style="position:relative;display:inline-block;margin-bottom:12px">
+        <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--blue)cc);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-head);font-weight:800;font-size:28px;margin:0 auto">${(profile.firstName||'U').charAt(0)}</div>
+        <button onclick="document.getElementById('av-input').click()" style="position:absolute;bottom:0;right:0;width:22px;height:22px;border-radius:50%;background:var(--blue);border:2px solid #fff;display:flex;align-items:center;justify-content:center;cursor:pointer">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <input type="file" id="av-input" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+      </div>
+      <div id="profile-info">
+        <div style="font-family:var(--font-head);font-weight:900;font-size:17px;color:var(--navy);margin-bottom:2px">${name}</div>
+        <div style="color:var(--text3);font-size:12px;margin-bottom:8px">Уровень ${g.level||12} · ${profile.subscription?.plan||'Pro'}</div>
+        <p style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:12px">${profile.studentProfile?.learningGoal||'Learning English for career growth'}</p>
+        <button class="btn-secondary btn-sm" onclick="toggleEdit()">Редактировать</button>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+        ${[{v:g.totalLessons||47,l:'Уроков',c:'var(--blue)'},{v:(g.xp||1240).toLocaleString(),l:'XP',c:'var(--gold)'},{v:g.streak||14,l:'Серия',c:'var(--coral)'}].map(s=>`
+          <div>
+            <div style="font-family:var(--font-head);font-weight:900;font-size:15px;color:${s.c}">${s.v}</div>
+            <div style="font-size:10px;color:var(--text3)">${s.l}</div>
+          </div>`).join('')}
+      </div>`;
+
+    // Settings sections — exact from prototype
+    document.getElementById('settings-col').innerHTML = `
+      ${[
+        {title:'Настройки обучения', items:[
+          {l:'Ежедневная цель',    v:'15 мин/день', type:'text'},
+          {l:'Уровень',           v:profile.studentProfile?.englishLevel||'B2 Intermediate', type:'text'},
+          {l:'Email уведомления', v:true,  type:'toggle'},
+          {l:'Push уведомления',  v:true,  type:'toggle'},
+        ]},
+        {title:'Аккаунт', items:[
+          {l:'Email',        v:profile.email,         type:'text'},
+          {l:'Подписка',     v:`${profile.subscription?.plan||'Pro'} · Активна`, type:'text'},
+          {l:'С нами с',     v:new Date(profile.createdAt).toLocaleDateString('ru',{month:'long',year:'numeric'}), type:'text'},
+          {l:'Пароль',       v:'••••••••',             type:'btn', action:'changePass()'},
+        ]},
+      ].map(sec=>`
+        <div class="card" style="padding:16px">
+          <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:12px">${sec.title}</div>
+          ${sec.items.map((item,i)=>`
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:${i<sec.items.length-1?'1px solid var(--border)':'none'}">
+              <span style="font-size:12px;color:var(--text2)">${item.l}</span>
+              ${item.type==='toggle'?`
+                <button onclick="this.dataset.on=this.dataset.on==='1'?'0':'1'; this.style.background=this.dataset.on==='1'?'var(--blue)':'var(--bg2)'; this.querySelector('i').style.transform=this.dataset.on==='1'?'translateX(14px)':''"
+                  data-on="1"
+                  style="width:36px;height:20px;border-radius:99px;background:var(--blue);position:relative;cursor:pointer;border:none">
+                  <i style="position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s;transform:translateX(14px)"></i>
+                </button>
+              `:item.type==='btn'?`
+                <button onclick="${item.action}" class="btn-secondary btn-sm">${item.v}</button>
+              `:`
+                <span style="font-size:12px;color:var(--text3)">${item.v}</span>
+              `}
+            </div>`).join('')}
+        </div>`).join('')}
+
+      ${certs.length ? `
+        <div class="card" style="padding:16px">
+          <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:12px">🎓 Сертификаты</div>
+          ${certs.map(c=>`
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+              <div>
+                <div style="font-family:var(--font-head);font-weight:600;font-size:12px">${c.courseTitle}</div>
+                <div style="font-size:10px;color:var(--text3)">${new Date(c.issuedAt).toLocaleDateString('ru')}</div>
+              </div>
+              <a href="/pages/public/verify.html?code=${c.verifyCode}" style="font-size:11px;color:var(--blue);font-weight:600">Верифицировать →</a>
+            </div>`).join('')}
+        </div>` : ''}
+    `;
+  } catch(e) { Toast.error(e.message); }
+}
+
+function toggleEdit() {
+  editing = !editing;
+  if (editing) {
+    const user = Auth.getUser();
+    document.getElementById('profile-info').innerHTML = `
+      <input id="edit-name" value="${user.firstName} ${user.lastName}" style="width:100%;padding:8px;border-radius:9px;border:2px solid var(--blue);font-family:var(--font-head);font-weight:700;font-size:14px;text-align:center;margin-bottom:7px;outline:none">
+      <textarea id="edit-bio" rows="2" style="width:100%;padding:8px;border-radius:9px;border:1px solid var(--border);font-size:12px;resize:none;margin-bottom:10px;outline:none" placeholder="Learning goal...">${user.studentProfile?.learningGoal||''}</textarea>
+      <button class="btn-primary btn-sm" onclick="saveProfile()">Сохранить</button>`;
+  }
+}
+
+async function saveProfile() {
+  try {
+    const [fn, ...ln] = document.getElementById('edit-name').value.split(' ');
+    await Promise.all([
+      API.patch('/users/me', { firstName: fn, lastName: ln.join(' ') }),
+      API.students.updateProfile({ learningGoal: document.getElementById('edit-bio').value }),
+    ]);
+    Toast.success('Профиль сохранён!');
+    load();
+  } catch(e) { Toast.error(e.message); }
+}
+
+function changePass() {
+  const pw = prompt('Новый пароль (мин. 8 символов):');
+  if (!pw || pw.length < 8) return;
+  const curr = prompt('Текущий пароль:');
+  if (!curr) return;
+  API.auth.changePassword({ currentPassword: curr, newPassword: pw })
+    .then(() => { Toast.success('Пароль изменён!'); })
+    .catch(e => Toast.error(e.message));
+}
+
+async function uploadAvatar(input) {
+  const file = input.files[0]; if (!file) return;
+  try { await API.upload.avatar(file); Toast.success('Фото обновлено!'); load(); }
+  catch(e) { Toast.error(e.message); }
+}
+
+load();
+</script>
+</body>
+</html>

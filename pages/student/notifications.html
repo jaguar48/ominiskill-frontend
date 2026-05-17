@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notifications — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">Notifications</h1>
+    <button class="btn-ghost btn-sm" onclick="markAll()" style="font-size:12px">Прочитать все</button>
+  </header>
+  <div class="main-content" id="mc">
+    <div class="skeleton" style="height:200px;border-radius:18px"></div>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'Notifications' });
+async function load(page=1) {
+  try {
+    const res = await API.notifications.list(page);
+    const items = res.data||[];
+    document.getElementById('mc').innerHTML = !items.length ? UI.empty('Всё прочитано','Новых уведомлений нет','🔔') : `
+      <div style="display:flex;flex-direction:column;gap:8px;max-width:640px">
+        ${items.map(n=>`
+          <div class="card" onclick="mark('${n.id}',this)"
+            style="padding:16px;display:flex;align-items:start;gap:10px;cursor:pointer;${n.isRead?'':'border-color:var(--blue);background:rgba(37,99,235,.03)'}">
+            <div style="width:8px;height:8px;border-radius:50%;background:${n.isRead?'var(--bg2)':'var(--coral)'};margin-top:5px;flex-shrink:0"></div>
+            <div style="flex:1">
+              <div style="font-family:var(--font-head);font-weight:${n.isRead?600:700};font-size:14px;color:var(--navy)">${n.title}</div>
+              <div style="font-size:13px;color:var(--text2);margin-top:2px">${n.body}</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:6px">${formatDateTime(n.createdAt)}</div>
+            </div>
+          </div>`).join('')}
+        ${UI.pagination(res.meta, p=>load(p))}
+      </div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+async function mark(id, el) {
+  try { await API.notifications.markRead(id); el.style.borderColor='var(--border)'; el.style.background='var(--surface)'; el.querySelector('div').style.background='var(--bg2)'; } catch(_) {}
+}
+async function markAll() {
+  try { await API.notifications.markAllRead(); Toast.success('Все прочитаны'); load(); } catch(e) { Toast.error(e.message); }
+}
+load();
+</script>
+</body>
+</html>

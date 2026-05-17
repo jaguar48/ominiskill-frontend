@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find a Teacher — OmniSkill Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/landing.css" />
+  <style>
+    body { background: var(--bg); }
+    .pub-nav { position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:70px; }
+    .pub-content { max-width:1100px;margin:0 auto;padding:100px 24px 60px; }
+  </style>
+</head>
+<body>
+  <nav class="pub-nav">
+    <a href="/index.html" style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--blue),var(--sky));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px">⚡</div>
+      <span style="font-family:var(--font-head);font-weight:900;font-size:18px;color:var(--navy)">Omni<span style="color:var(--blue)">Skill</span></span>
+    </a>
+    <div style="display:flex;gap:10px">
+      <a href="/login.html" class="btn btn-ghost btn-md">Login</a>
+      <a href="/login.html" class="btn btn-primary btn-md">Get Started</a>
+    </div>
+  </nav>
+
+  <div class="pub-content">
+    <div style="margin-bottom:32px">
+      <div class="section-tag">👩‍🏫 Our Teachers</div>
+      <h1 style="font-family:var(--font-head);font-weight:900;font-size:clamp(28px,4vw,44px);color:var(--navy);margin-bottom:12px">Find Your Perfect Teacher</h1>
+      <p style="font-size:16px;color:var(--text-2);max-width:520px">Browse verified teachers and book a 1-on-1 lesson. All teachers are certified and background-checked.</p>
+    </div>
+
+    <div class="filter-bar" style="margin-bottom:28px">
+      <select id="cat" class="form-input form-select" onchange="load(1)" style="max-width:220px">
+        <option value="">All Specializations</option>
+        <option value="ENGLISH">English</option>
+        <option value="PROGRAMMING">Programming</option>
+        <option value="IELTS_PREP">IELTS Prep</option>
+        <option value="BUSINESS_ENGLISH">Business English</option>
+        <option value="KIDS_ENGLISH">Kids' English</option>
+      </select>
+    </div>
+
+    <div id="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px"></div>
+    <div id="pager"></div>
+  </div>
+
+  <!-- Book modal -->
+  <div class="modal-overlay" id="book-modal">
+    <div class="modal">
+      <div class="modal-title" id="book-title">Book a Lesson</div>
+      <form onsubmit="confirmBook(event)" style="display:flex;flex-direction:column;gap:14px">
+        <div class="form-group"><label class="form-label">Date & Time</label>
+          <input type="datetime-local" id="book-date" class="form-input" required /></div>
+        <div class="form-group"><label class="form-label">Duration</label>
+          <select id="book-dur" class="form-input form-select">
+            <option value="50">50 minutes</option>
+            <option value="25">25 minutes</option>
+            <option value="80">80 minutes</option>
+          </select>
+        </div>
+        <div id="book-err" class="form-error" style="display:none"></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button type="button" class="btn btn-ghost btn-md" onclick="Modal.close('book-modal')">Cancel</button>
+          <button type="submit" id="book-btn" class="btn btn-primary btn-md">Book Now</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/js/components/toast.js"></script>
+  <script src="/js/components/modal.js"></script>
+  <script src="/js/components/ui.js"></script>
+  <script>
+    let selectedTeacherId = null;
+
+    // Set min datetime
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('book-date').min = now.toISOString().slice(0,16);
+
+    async function load(page = 1) {
+      const cat = document.getElementById('cat').value;
+      UI.setLoading('grid', UI.skeletons(6, 220));
+      try {
+        const res = await API.teachers.list(page, cat);
+        const items = res.data || [];
+        document.getElementById('grid').innerHTML = items.length === 0
+          ? UI.empty('No teachers found','Try a different filter','👩‍🏫')
+          : items.map(t => `
+            <div class="card card-hover">
+              <div style="display:flex;align-items:start;gap:12px;margin-bottom:14px">
+                ${UI.avatar(t.user?.avatarUrl, `${t.user?.firstName} ${t.user?.lastName}`, 56)}
+                <div style="flex:1;min-width:0">
+                  <div style="font-weight:700;font-size:15px;color:var(--navy)">${t.user?.firstName} ${t.user?.lastName}</div>
+                  <div style="font-size:11px;color:var(--text-4);margin-top:2px">${(t.languages||[]).join(' · ')}</div>
+                  <div style="margin-top:4px">${UI.stars(t.rating)} <span style="font-size:11px;color:var(--text-4)">(${t.totalReviews})</span></div>
+                </div>
+              </div>
+              <p style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${t.bio||'Certified English teacher with extensive experience.'}</p>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px">
+                ${(t.specializations||[]).slice(0,2).map(s=>UI.categoryBadge(s)).join('')}
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border)">
+                <div style="font-family:var(--font-head);font-weight:800;font-size:18px">$${Number(t.hourlyRateUsd).toFixed(0)}<span style="font-size:12px;font-weight:400;color:var(--text-4)">/hr</span></div>
+                <div style="display:flex;gap:8px">
+                  <a href="/pages/public/teacher-profile.html?id=${t.id}" class="btn btn-ghost btn-sm">Profile</a>
+                  <button onclick="openBook('${t.id}','${t.user?.firstName} ${t.user?.lastName}')" class="btn btn-primary btn-sm">Book</button>
+                </div>
+              </div>
+            </div>`).join('');
+        document.getElementById('pager').innerHTML = UI.pagination(res.meta, p => load(p));
+      } catch (err) { UI.setLoading('grid', UI.error(err.message)); }
+    }
+
+    function openBook(id, name) {
+      if (!Auth.isLoggedIn()) { window.location.href = '/login.html'; return; }
+      selectedTeacherId = id;
+      document.getElementById('book-title').textContent = `Book a lesson with ${name}`;
+      Modal.open('book-modal');
+    }
+
+    async function confirmBook(e) {
+      e.preventDefault();
+      const btn = document.getElementById('book-btn');
+      const err = document.getElementById('book-err');
+      btn.textContent = 'Booking…'; btn.disabled = true; err.style.display = 'none';
+      try {
+        await API.bookings.create({
+          teacherId: selectedTeacherId,
+          scheduledAt: new Date(document.getElementById('book-date').value).toISOString(),
+          durationMin: +document.getElementById('book-dur').value,
+        });
+        Modal.close('book-modal');
+        Toast.success('Lesson booked! Check your schedule 🎉');
+      } catch (ex) {
+        err.textContent = ex.message; err.style.display = '';
+        btn.textContent = 'Book Now'; btn.disabled = false;
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

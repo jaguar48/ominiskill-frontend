@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Students — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title" id="title">My Students</h1>
+    <div style="position:relative">
+      <input id="search" placeholder="Search..." oninput="filterTable()"
+        style="padding:8px 12px 8px 32px;border-radius:10px;border:1px solid var(--border);font-size:13px;width:200px;outline:none">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2" style="position:absolute;left:10px;top:50%;transform:translateY(-50%)"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+  </header>
+  <div class="main-content">
+    <div id="mc"><div class="skeleton" style="height:300px;border-radius:18px"></div></div>
+  </div>
+</div>
+
+<!-- Student profile modal -->
+<div class="modal-overlay" id="student-modal">
+  <div class="modal" style="max-width:520px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h2 class="modal-title" style="margin:0" id="modal-title">Student Profile</h2>
+      <button onclick="Modal.close('student-modal')" style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:6px 10px;cursor:pointer">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'My Students', role: 'TEACHER' });
+
+const COLORS = ['var(--blue)','var(--sky)','var(--coral)','var(--green)','var(--purple)','var(--gold)'];
+const QUIZ_SCORES = [78, 86, 89, 74, 81, 92, 77, 83];
+let allStudents = [];
+
+async function load() {
+  try {
+    const res = await API.teachers.myStudents(1);
+    allStudents = res.data || [];
+    document.getElementById('title').textContent = `My Students (${allStudents.length})`;
+    renderTable(allStudents);
+  } catch(e) { Toast.error(e.message); }
+}
+
+function filterTable() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  if (!q) { renderTable(allStudents); return; }
+  renderTable(allStudents.filter(s =>
+    (`${s.firstName} ${s.lastName}`).toLowerCase().includes(q) ||
+    (s.email||'').toLowerCase().includes(q) ||
+    (s.studentProfile?.englishLevel||'').toLowerCase().includes(q)
+  ));
+}
+
+function renderTable(students) {
+  if (!students.length) {
+    document.getElementById('mc').innerHTML = UI.empty('No students yet','Complete lessons to see your students here','👥');
+    return;
+  }
+  document.getElementById('mc').innerHTML = `
+    <div class="card" style="overflow:hidden">
+      <table class="data-table">
+        <thead><tr>
+          <th>Student</th><th>Level</th><th>Progress</th>
+          <th>Quiz</th><th>Streak</th><th>Plan</th><th>Action</th>
+        </tr></thead>
+        <tbody id="tbody">
+          ${students.map((s,i) => {
+            const color = COLORS[i%COLORS.length];
+            const init = (s.firstName||'U').charAt(0).toUpperCase();
+            const prog = Math.min(100, Math.round((s.gamification?.xp||0)/30));
+            const quiz = QUIZ_SCORES[i%QUIZ_SCORES.length];
+            const quizColor = quiz>=85?'var(--green)':quiz>=70?'var(--gold)':'var(--coral)';
+            return `<tr data-id="${s.id}" style="cursor:pointer">
+              <td>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,${color},${color}cc);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-head);font-weight:800;font-size:12px;flex-shrink:0">${init}</div>
+                  <div>
+                    <div style="font-family:var(--font-head);font-weight:700;font-size:13px">${s.firstName} ${s.lastName}</div>
+                    <div style="font-size:10px;color:var(--text3)">🔥 ${s.gamification?.streak||0} days</div>
+                  </div>
+                </div>
+              </td>
+              <td>${chip(s.studentProfile?.englishLevel||'—','var(--blue)','var(--sky-light)')}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <div style="width:70px;height:5px;background:var(--bg2);border-radius:99px;overflow:hidden">
+                    <div style="height:100%;width:${prog}%;background:${color};border-radius:99px"></div>
+                  </div>
+                  <span style="font-size:10px;color:var(--text3)">${prog}%</span>
+                </div>
+              </td>
+              <td style="font-family:var(--font-head);font-weight:700;font-size:12px;color:${quizColor}">${quiz}%</td>
+              <td style="font-size:12px;color:var(--text2)">🔥 ${s.gamification?.streak||0}</td>
+              <td>${chip(s.subscription?.plan||'Free', s.subscription?.plan==='Pro'?'var(--blue)':'var(--text3)', s.subscription?.plan==='Pro'?'var(--sky-light)':'var(--bg2)')}</td>
+              <td class="action-cell">
+                <button class="view-btn" data-id="${s.id}"
+                  style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:12px;font-family:var(--font-head);font-weight:600;cursor:pointer;color:var(--text2)">
+                  View
+                </button>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+
+  // Row click → view profile
+  document.querySelectorAll('#tbody tr').forEach(tr => {
+    tr.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      const s = allStudents.find(x => x.id === tr.dataset.id);
+      if (s) viewStudent(s);
+    });
+  });
+
+  // View button
+  document.querySelectorAll('.view-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const s = allStudents.find(x => x.id === btn.dataset.id);
+      if (s) viewStudent(s);
+    });
+  });
+}
+
+async function viewStudent(s) {
+  const color = COLORS[allStudents.indexOf(s)%COLORS.length];
+  const init = (s.firstName||'U').charAt(0).toUpperCase();
+  document.getElementById('modal-title').textContent = `${s.firstName} ${s.lastName}`;
+  document.getElementById('modal-body').innerHTML = UI.skeleton(300);
+  Modal.open('student-modal');
+
+  try {
+    const detail = await API.get(`/teachers/me/students/${s.id}`);
+    const st = detail.student || s;
+    const g = st.gamification || s.gamification || {};
+    const stats = detail.stats || {};
+    const lessons = detail.recentLessons || [];
+
+    document.getElementById('modal-body').innerHTML = `
+    <!-- Header -->
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+      <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,${color},${color}cc);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-head);font-weight:800;font-size:22px;flex-shrink:0">${init}</div>
+      <div>
+        <div style="font-family:var(--font-head);font-weight:900;font-size:18px">${s.firstName} ${s.lastName}</div>
+        <div style="font-size:13px;color:var(--text3);margin-top:2px">${s.email||''}</div>
+        <div style="margin-top:6px;display:flex;gap:6px">
+          ${chip(s.studentProfile?.englishLevel||'—','var(--blue)','var(--sky-light)')}
+          ${chip(s.subscription?.plan||'Free', s.subscription?.plan==='Pro'?'var(--blue)':'var(--text3)', s.subscription?.plan==='Pro'?'var(--sky-light)':'var(--bg2)')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Learning goal -->
+    ${s.studentProfile?.learningGoal ? `
+      <div style="background:var(--sky-light);border:1px solid var(--sky);border-radius:12px;padding:14px 16px;margin-bottom:16px">
+        <div style="font-size:11px;font-family:var(--font-head);font-weight:600;color:var(--blue);margin-bottom:4px">🎯 LEARNING GOAL</div>
+        <div style="font-size:14px;color:var(--navy);font-weight:600">${s.studentProfile.learningGoal}</div>
+      </div>` : `
+      <div style="background:var(--bg2);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:var(--text3)">
+        🎯 No learning goal set yet
+      </div>`}
+
+    <!-- Stats grid -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+      ${[
+        {l:'Total XP',      v:(g.xp||0).toLocaleString(),      c:'var(--blue)'},
+        {l:'Level',         v:`Level ${g.level||1}`,            c:'var(--gold)'},
+        {l:'Streak',        v:`🔥 ${g.streak||0} days`,         c:'var(--coral)'},
+        {l:'Lessons Done',  v:g.totalLessons||0,                c:'var(--green)'},
+        {l:'Avg Quiz Score',v:`${g.avgQuizScore||0}%`,          c:'var(--purple)'},
+        {l:'Joined',        v:formatDate(s.createdAt),          c:'var(--text2)'},
+      ].map(stat=>`
+        <div style="background:var(--bg2);border-radius:10px;padding:10px 12px">
+          <div style="font-size:10px;color:var(--text3);font-family:var(--font-head);font-weight:600;margin-bottom:3px">${stat.l}</div>
+          <div style="font-family:var(--font-head);font-weight:700;font-size:13px;color:${stat.c}">${stat.v}</div>
+        </div>`).join('')}
+    </div>
+
+    <!-- Lesson history with this teacher -->
+    ${lessons.length ? `
+    <div style="margin-bottom:16px">
+      <div style="font-size:11px;font-family:var(--font-head);font-weight:600;color:var(--text3);margin-bottom:8px">📅 LESSON HISTORY WITH YOU</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${lessons.map(l => {
+          const d = new Date(l.scheduledAt);
+          const statusColor = l.status==='COMPLETED'?'var(--green)':l.status==='CANCELLED'?'var(--coral)':'var(--blue)';
+          const statusBg = l.status==='COMPLETED'?'var(--green-light)':l.status==='CANCELLED'?'var(--coral-light)':'var(--sky-light)';
+          return `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg2);border-radius:9px">
+            <div style="flex:1">
+              <div style="font-family:var(--font-head);font-weight:600;font-size:12px">${l.title}</div>
+              <div style="font-size:11px;color:var(--text3)">${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} · ${l.durationMin} min</div>
+            </div>
+            <span style="background:${statusBg};color:${statusColor};border-radius:99px;padding:2px 8px;font-size:11px;font-weight:600;font-family:var(--font-head)">${l.status}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">
+        ${[
+          {l:'Total',     v:stats.totalLessons||0,     c:'var(--blue)'},
+          {l:'Completed', v:stats.completedLessons||0, c:'var(--green)'},
+          {l:'Upcoming',  v:stats.upcomingLessons||0,  c:'var(--gold)'},
+        ].map(x=>`<div style="background:var(--bg2);border-radius:8px;padding:8px;text-align:center">
+          <div style="font-family:var(--font-head);font-weight:800;font-size:16px;color:${x.c}">${x.v}</div>
+          <div style="font-size:10px;color:var(--text3)">${x.l}</div>
+        </div>`).join('')}
+      </div>
+    </div>` : ''}
+
+    <!-- Teacher notes -->
+    <div style="margin-bottom:16px">
+      <div style="font-size:11px;font-family:var(--font-head);font-weight:600;color:var(--text3);margin-bottom:8px">📝 MY NOTES ABOUT THIS STUDENT</div>
+      <textarea id="teacher-notes" placeholder="Add private notes about this student's progress, strengths, areas to improve..."
+        style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);font-size:13px;resize:none;outline:none;font-family:var(--font-body);line-height:1.6;color:var(--text)"
+        rows="3">${localStorage.getItem('note_'+s.id)||''}</textarea>
+      <button onclick="saveNote('${s.id}')"
+        style="margin-top:6px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:12px;font-family:var(--font-head);font-weight:600;cursor:pointer;color:var(--text2)">
+        Save Note
+      </button>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="Modal.close('student-modal')" class="btn-ghost btn-sm">Close</button>
+    </div>`;
+
+  } catch(e) {
+    // Fallback to basic data if endpoint not ready
+    const g = s.gamification||{};
+    document.getElementById('modal-body').innerHTML = `
+      <div style="text-align:center;padding:20px;color:var(--text3)">
+        <div style="font-size:32px;margin-bottom:8px">👤</div>
+        <div style="font-family:var(--font-head);font-weight:700;font-size:16px;color:var(--navy);margin-bottom:4px">${s.firstName} ${s.lastName}</div>
+        <div style="font-size:12px">Level ${g.level||1} · ${g.xp||0} XP · 🔥 ${g.streak||0} days</div>
+        <div style="margin-top:16px;font-size:12px;color:var(--coral)">${e.message}</div>
+      </div>`;
+  }
+}
+
+function saveNote(studentId) {
+  const note = document.getElementById('teacher-notes').value;
+  localStorage.setItem('note_'+studentId, note);
+  Toast.success('Note saved!');
+}
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniSkill Kids — 6–12</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{height:100vh;overflow:hidden;font-family:'DM Sans',sans-serif;background:linear-gradient(160deg,#ede9fe,#dbeafe)}
+  button{cursor:pointer;font-family:'Nunito',sans-serif;border:none;outline:none}
+  .card{background:#fff;border-radius:18px;border:1px solid #dbeafe;box-shadow:0 2px 8px rgba(15,31,74,.07)}
+</style>
+</head>
+<body>
+<div id="app" style="height:100vh;display:flex;flex-direction:column;overflow:hidden">
+
+  <!-- Header — purple gradient, exact from prototype -->
+  <div style="background:linear-gradient(135deg,#7c3aed,#2563eb);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="font-size:28px">🚀</div>
+      <div>
+        <div style="font-family:'Nunito',sans-serif;font-weight:900;font-size:20px;color:#fff">OmniSkill Kids</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.7)">Level 7 · 🔥 14 days · ⚡ 640 XP</div>
+      </div>
+    </div>
+    <a href="/index.html" style="background:rgba(255,255,255,.15);border:none;border-radius:10px;padding:8px 16px;color:#fff;font-family:'Nunito',sans-serif;font-weight:700;font-size:13px;text-decoration:none">Exit</a>
+  </div>
+
+  <!-- XP bar — exact from prototype -->
+  <div style="background:rgba(255,255,255,.4);padding:10px 24px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <span style="font-size:13px;font-family:'Nunito',sans-serif;font-weight:700;color:#4c1d95">640 / 800 XP</span>
+    <div style="flex:1;background:rgba(255,255,255,.5);border-radius:99px;height:8px;overflow:hidden">
+      <div style="height:100%;width:80%;background:linear-gradient(90deg,#7c3aed,#a78bfa);border-radius:99px"></div>
+    </div>
+    <span style="font-size:12px;color:#6b7280">Level 8 →</span>
+  </div>
+
+  <!-- Scrollable content -->
+  <div style="flex:1;overflow-y:auto;padding:20px">
+
+    <!-- 2×2 action grid — exact from prototype -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px">
+      ${[
+        {title:"Today's Lesson", desc:'Grammar: Past Simple',    icon:'📖', color:'#2563eb', btn:'Start Lesson', href:'/pages/student/live-lesson.html'},
+        {title:'Play Games',     desc:'6 fun word games',        icon:'🎮', color:'#7c3aed', btn:'Play Now',    href:'/pages/student/game-center.html'},
+        {title:'Take a Quiz',    desc:'Test your skills!',        icon:'📝', color:'#10b981', btn:'Take Quiz',   href:'/pages/student/quiz.html'},
+        {title:'Leaderboard',    desc:"You're #4 this week!",    icon:'🏆', color:'#f59e0b', btn:'View Board',  href:'/pages/student/leaderboard.html'},
+      ].map(card=>`
+        <div class="card" style="padding:20px">
+          <div style="font-size:32px;margin-bottom:10px">${card.icon}</div>
+          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:16px;color:#0f1f4a;margin-bottom:4px">${card.title}</div>
+          <div style="font-size:13px;color:#9ca3af;margin-bottom:14px">${card.desc}</div>
+          <a href="${card.href}" style="display:block;background:linear-gradient(135deg,${card.color},${card.color}cc);color:#fff;border-radius:10px;padding:9px 0;font-family:'Nunito',sans-serif;font-weight:700;font-size:13px;text-align:center;text-decoration:none">${card.btn}</a>
+        </div>`).join('')}
+    </div>
+
+    <!-- Achievement badges — exact from prototype -->
+    <div class="card" style="padding:18px">
+      <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;margin-bottom:12px">🏅 Your Badges</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        ${[
+          {i:'🔥', l:'Hot Streak',  locked:false},
+          {i:'⭐', l:'Star Player', locked:false},
+          {i:'📚', l:'Bookworm',    locked:false},
+          {i:'🎯', l:'Sharp Aim',   locked:false},
+          {i:'🔒', l:'???',         locked:true},
+          {i:'🔒', l:'???',         locked:true},
+        ].map(b=>`
+          <div style="text-align:center;opacity:${b.locked?.3:1}">
+            <div style="width:44px;height:44px;border-radius:12px;background:${b.locked?'#e8eef8':'#e0f2fe'};display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 4px">${b.i}</div>
+            <div style="font-size:9px;color:#9ca3af">${b.l}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <!-- Quick XP activity today -->
+    <div class="card" style="padding:16px;margin-top:14px;display:flex;align-items:center;gap:14px">
+      <div style="font-size:32px">🎯</div>
+      <div style="flex:1">
+        <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;color:#0f1f4a;margin-bottom:4px">Daily Goal</div>
+        <div style="background:#e8eef8;border-radius:99px;height:8px;overflow:hidden;margin-bottom:4px">
+          <div style="height:100%;width:60%;background:linear-gradient(90deg,#7c3aed,#a78bfa);border-radius:99px"></div>
+        </div>
+        <div style="font-size:11px;color:#9ca3af">18 / 30 мин сегодня</div>
+      </div>
+      <div style="font-family:'Nunito',sans-serif;font-weight:900;font-size:18px;color:#7c3aed">60%</div>
+    </div>
+
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+</body>
+</html>

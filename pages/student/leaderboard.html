@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leaderboard — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">Leaderboard</h1>
+    <div style="display:flex;gap:6px">
+      <button id="tab-weekly" class="btn-primary btn-sm" onclick="setTab('weekly')">Неделя</button>
+      <button id="tab-all" class="btn-secondary btn-sm" onclick="setTab('all')">Все время</button>
+    </div>
+  </header>
+  <div class="main-content" id="mc">
+    <div class="skeleton" style="height:300px;border-radius:18px"></div>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'Leaderboard', role: 'STUDENT' });
+const me = Auth.getUser();
+let tab = 'weekly';
+
+function setTab(t) {
+  tab = t;
+  document.getElementById('tab-weekly').className = t==='weekly'?'btn-primary btn-sm':'btn-secondary btn-sm';
+  document.getElementById('tab-all').className = t==='all'?'btn-primary btn-sm':'btn-secondary btn-sm';
+  load();
+}
+
+function av(name, size, color='var(--blue)') {
+  const init = name.charAt(0).toUpperCase();
+  return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:linear-gradient(135deg,${color},${color}cc);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-head);font-weight:800;font-size:${Math.round(size*.38)}px;flex-shrink:0">${init}</div>`;
+}
+
+async function load() {
+  try {
+    const items = await API.gamification.leaderboard(20);
+    // Fallback mock if API returns empty
+    const users = items.length ? items.map(item => ({
+      name: `${item.user?.firstName||''} ${item.user?.lastName||''}`.trim(),
+      xp: item.xp || 0,
+      streak: item.streak || 0,
+      level: item.level || 1,
+      isMe: item.user?.id === me?.id,
+      color: ['var(--blue)','var(--sky)','var(--coral)','var(--green)','var(--purple)','var(--gold)'][Math.floor(Math.random()*6)],
+    })) : [
+      {name:'Priya S.',     xp:2840, streak:22, level:18, color:'var(--sky)'},
+      {name:'Marco R.',     xp:2610, streak:15, level:17, color:'var(--purple)'},
+      {name:'Sofia K.',     xp:2340, streak:30, level:16, color:'var(--coral)'},
+      {name:'Alex Morgan',  xp:1240, streak:14, level:12, isMe:true, color:'var(--blue)'},
+      {name:'Jamie Dev',    xp:1180, streak:8,  level:11, color:'var(--green)'},
+      {name:'Chen Wei',     xp:1050, streak:5,  level:10, color:'var(--gold)'},
+      {name:'Aisha N.',     xp:980,  streak:11, level:10, color:'var(--navy)'},
+    ];
+
+    const medals = ['🥇','🥈','🥉'];
+    const medalColors = ['var(--gold)','var(--text3)','var(--coral)'];
+
+    document.getElementById('mc').innerHTML = `
+      <!-- Podium top 3 — exact from prototype -->
+      <div class="card" style="padding:22px;margin-bottom:18px;background:linear-gradient(160deg,var(--sky-light),rgba(37,99,235,.13))">
+        <div style="display:flex;justify-content:center;align-items:flex-end;gap:18px">
+          <!-- 2nd place -->
+          <div style="text-align:center">
+            <div style="font-size:22px;margin-bottom:3px">🥈</div>
+            ${av(users[1]?.name||'?', 46, 'var(--text3)')}
+            <div style="font-family:var(--font-head);font-weight:700;font-size:12px;margin-top:5px">${(users[1]?.name||'').split(' ')[0]}</div>
+            <div style="font-size:11px;color:var(--text3)">${(users[1]?.xp||0).toLocaleString()}</div>
+          </div>
+          <!-- 1st place — larger -->
+          <div style="text-align:center">
+            <div style="font-size:28px;margin-bottom:3px">🥇</div>
+            ${av(users[0]?.name||'?', 62, 'var(--gold)')}
+            <div style="font-family:var(--font-head);font-weight:800;font-size:14px;margin-top:7px">${(users[0]?.name||'').split(' ')[0]}</div>
+            <div style="font-size:12px;color:var(--gold);font-weight:700">${(users[0]?.xp||0).toLocaleString()} XP</div>
+          </div>
+          <!-- 3rd place -->
+          <div style="text-align:center">
+            <div style="font-size:20px;margin-bottom:3px">🥉</div>
+            ${av(users[2]?.name||'?', 42, 'var(--coral)')}
+            <div style="font-family:var(--font-head);font-weight:700;font-size:12px;margin-top:5px">${(users[2]?.name||'').split(' ')[0]}</div>
+            <div style="font-size:11px;color:var(--text3)">${(users[2]?.xp||0).toLocaleString()}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full list -->
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${users.map((u,i)=>`
+          <div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:12px;${u.isMe?'border-color:var(--blue);background:rgba(37,99,235,.04)':''}">
+            <div style="width:28px;text-align:center;font-family:var(--font-head);font-weight:900;font-size:${i<3?'16':'13'}px;color:${i<3?medalColors[i]:'var(--text3)'}">
+              ${i<3?medals[i]:'#'+(i+1)}
+            </div>
+            ${av(u.name, 36, u.color)}
+            <div style="flex:1">
+              <div style="font-family:var(--font-head);font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px">
+                ${u.name}
+                ${u.isMe?`<span style="background:var(--blue);color:#fff;border-radius:99px;padding:2px 8px;font-size:10px">Вы</span>`:''}
+              </div>
+              <div style="font-size:11px;color:var(--text3)">🔥 ${u.streak} дней · Ур. ${u.level}</div>
+            </div>
+            <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--blue)">${u.xp.toLocaleString()} XP</div>
+          </div>`).join('')}
+      </div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+load();
+</script>
+</body>
+</html>

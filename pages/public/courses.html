@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Courses — OmniSkill Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/main.css" />
+  <style>
+    body{background:var(--bg)}
+    .pub-nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:70px}
+    .pub-content{max-width:1100px;margin:0 auto;padding:100px 24px 60px}
+  </style>
+</head>
+<body>
+<nav class="pub-nav">
+  <a href="/index.html" style="display:flex;align-items:center;gap:10px">
+    <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--blue),var(--sky));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px">⚡</div>
+    <span style="font-family:var(--font-head);font-weight:900;font-size:18px;color:var(--navy)">Omni<span style="color:var(--blue)">Skill</span></span>
+  </a>
+  <div style="display:flex;gap:10px">
+    <a href="/login.html" class="btn btn-ghost btn-md">Login</a>
+    <a href="/login.html" class="btn btn-primary btn-md">Get Started Free</a>
+  </div>
+</nav>
+
+<div class="pub-content">
+  <div class="section-tag">📚 Courses</div>
+  <h1 style="font-family:var(--font-head);font-weight:900;font-size:clamp(28px,4vw,44px);color:var(--navy);margin-bottom:12px">All Courses</h1>
+  <p style="font-size:16px;color:var(--text-2);margin-bottom:32px">Browse our full catalogue. Enroll by creating a free account.</p>
+
+  <div class="filter-bar" style="margin-bottom:28px">
+    <input type="text" id="q" class="form-input" placeholder="Search courses…" oninput="debounceSearch()" style="max-width:280px" />
+    <select id="cat" class="form-input form-select" onchange="load(1)" style="max-width:200px">
+      <option value="">All Categories</option>
+      <option value="ENGLISH">English</option>
+      <option value="PROGRAMMING">Programming</option>
+      <option value="IELTS_PREP">IELTS Prep</option>
+      <option value="BUSINESS_ENGLISH">Business English</option>
+      <option value="KIDS_ENGLISH">Kids' English</option>
+    </select>
+    <select id="ag" class="form-input form-select" onchange="load(1)" style="max-width:160px">
+      <option value="">All Ages</option>
+      <option value="TODDLER">3–5</option>
+      <option value="KIDS">6–12</option>
+      <option value="TEEN">13–17</option>
+      <option value="ADULT">18+</option>
+    </select>
+  </div>
+
+  <div id="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script>
+  const debounceSearch = debounce(() => load(1), 400);
+
+  async function load(page = 1) {
+    const q   = document.getElementById('q').value;
+    const cat = document.getElementById('cat').value;
+    const ag  = document.getElementById('ag').value;
+    UI.setLoading('grid', UI.skeletons(6, 240));
+    try {
+      const res = await API.courses.list(page, cat, ag, q);
+      const items = res.data || [];
+      document.getElementById('grid').innerHTML = items.length === 0
+        ? UI.empty('No courses found', 'Try a different filter', '📚')
+        : items.map(c => {
+            const meta = getCategoryMeta(c.category);
+            return `
+              <div class="card card-hover" style="padding:0;overflow:hidden">
+                <div style="height:110px;background:${meta.color};display:flex;align-items:center;justify-content:center;font-size:44px">${meta.icon}</div>
+                <div style="padding:16px">
+                  <div style="font-size:11px;font-weight:700;color:${meta.text};margin-bottom:4px;font-family:var(--font-head)">${meta.label} · ${c.level}</div>
+                  <div style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:8px;line-height:1.4">${c.title}</div>
+                  ${c.teacher ? `<div style="font-size:12px;color:var(--text-3);margin-bottom:10px">👤 ${c.teacher.user?.firstName} ${c.teacher.user?.lastName}</div>` : ''}
+                  <div style="font-size:11px;color:var(--text-4);margin-bottom:12px">⏱ ${c.durationHours}h · 👥 ${c._count?.enrollments||0} students</div>
+                  <a href="/login.html" class="btn btn-primary btn-sm btn-full">Enroll Free →</a>
+                </div>
+              </div>`;
+          }).join('');
+      document.getElementById('pager').innerHTML = UI.pagination(res.meta, p => load(p));
+    } catch (err) {
+      UI.setLoading('grid', UI.error(err.message));
+    }
+  }
+
+  // Pre-select category from URL param
+  const catParam = new URLSearchParams(window.location.search).get('cat');
+  if (catParam) document.getElementById('cat').value = catParam;
+  load();
+</script>
+</body>
+</html>

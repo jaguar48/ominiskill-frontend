@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniSkill Kids — 3–5</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{height:100vh;overflow:hidden;font-family:'DM Sans',sans-serif}
+  button{cursor:pointer;font-family:'Nunito',sans-serif;border:none;outline:none}
+</style>
+</head>
+<body>
+<div id="app" style="height:100vh;overflow-y:auto;background:linear-gradient(160deg,#dbeafe,#ede9fe)"></div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+
+const LESSONS = [
+  {id:1, title:'Animals 🐶', color:'#fbbf24', bg:'#fef3c7', icon:'🐶', locked:false},
+  {id:2, title:'Colors 🌈',  color:'#f87171', bg:'#fee2e2', icon:'🌈', locked:false},
+  {id:3, title:'Numbers 🔢', color:'#60a5fa', bg:'#dbeafe', icon:'🔢', locked:false},
+  {id:4, title:'Family 👨‍👩‍👧',  color:'#34d399', bg:'#d1fae5', icon:'👨‍👩‍👧', locked:true},
+  {id:5, title:'Food 🍎',    color:'#a78bfa', bg:'#ede9fe', icon:'🍎', locked:true},
+  {id:6, title:'Shapes ⭐',  color:'#f59e0b', bg:'#fef3c7', icon:'⭐', locked:true},
+];
+
+const WORDS = {
+  Animals: ['DOG 🐶','CAT 🐱','BIRD 🐦','FISH 🐟','RABBIT 🐰'],
+  Colors:  ['RED 🔴','BLUE 🔵','GREEN 🟢','YELLOW 🟡','PINK 🩷'],
+  Numbers: ['ONE 1️⃣','TWO 2️⃣','THREE 3️⃣','FOUR 4️⃣','FIVE 5️⃣'],
+};
+
+let currentLesson = null, wordIdx = 0;
+
+function renderHome() {
+  currentLesson = null; wordIdx = 0;
+  document.getElementById('app').innerHTML = `
+    <!-- Big friendly header — exact from prototype -->
+    <div style="background:linear-gradient(135deg,#2563eb,#7c3aed);padding:24px 28px;display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="font-size:48px">⭐</div>
+        <div>
+          <div style="font-family:'Nunito',sans-serif;font-weight:900;font-size:26px;color:#fff">Привет, Маша!</div>
+          <div style="font-size:16px;color:rgba(255,255,255,.8)">Давай учить английский! 🎉</div>
+        </div>
+      </div>
+      <a href="/index.html" style="background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.4);border-radius:12px;padding:10px 18px;color:#fff;font-family:'Nunito',sans-serif;font-weight:700;font-size:14px;text-decoration:none">Выход</a>
+    </div>
+
+    <!-- Stars earned -->
+    <div style="display:flex;justify-content:center;gap:8px;padding:16px;background:rgba(255,255,255,.5);align-items:center">
+      ${[1,2,3,4,5].map(i=>`<span style="font-size:28px">${i<=3?'⭐':'☆'}</span>`).join('')}
+      <span style="font-family:'Nunito',sans-serif;font-weight:800;font-size:16px;color:#92400e;margin-left:8px">3 звезды!</span>
+    </div>
+
+    <!-- Lesson cards — BIG, friendly, 3 columns like prototype -->
+    <div style="padding:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px">
+      ${LESSONS.map(l=>`
+        <button onclick="${l.locked?'':' openLesson('+l.id+')'}"
+          style="background:${l.locked?'#e5e7eb':l.bg};border-radius:28px;padding:28px 16px;text-align:center;border:3px solid ${l.locked?'#d1d5db':l.color};cursor:${l.locked?'not-allowed':'pointer'};opacity:${l.locked?.55:1};transition:transform .15s;width:100%"
+          onmouseenter="if(!${l.locked})this.style.transform='scale(1.05)'"
+          onmouseleave="this.style.transform='scale(1)'">
+          <div style="font-size:52px;margin-bottom:10px">${l.locked?'🔒':l.icon}</div>
+          <div style="font-family:'Nunito',sans-serif;font-weight:900;font-size:18px;color:${l.locked?'#9ca3af':'#374151'}">${l.title}</div>
+        </button>`).join('')}
+    </div>
+
+    <!-- SVG illustration — exact from prototype -->
+    <div style="text-align:center;padding:0 0 32px">
+      <svg width="200" height="100" viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="32" fill="#fde68a"/>
+        <circle cx="50" cy="42" r="13" fill="#fcd3a1"/>
+        <circle cx="45" cy="41" r="2.5" fill="#4a2c0a"/><circle cx="55" cy="41" r="2.5" fill="#4a2c0a"/>
+        <path d="M46 48 Q50 53 54 48" stroke="#c47a4a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="50" cy="43" rx="13" ry="8" fill="#4a2c0a"/>
+        <path d="M18 82 Q18 68 50 66 Q82 68 82 82" fill="#7c3aed"/>
+        <circle cx="130" cy="50" r="30" fill="#bfdbfe"/>
+        <circle cx="130" cy="42" r="12" fill="#fcd3a1"/>
+        <circle cx="125" cy="41" r="2" fill="#4a2c0a"/><circle cx="135" cy="41" r="2" fill="#4a2c0a"/>
+        <path d="M126 47 Q130 51 134 47" stroke="#c47a4a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="130" cy="43" rx="12" ry="7" fill="#f59e0b"/>
+        <path d="M100 82 Q100 70 130 68 Q160 70 160 82" fill="#2563eb"/>
+        <text x="170" y="38" font-size="22">📚</text><text x="162" y="66" font-size="18">✨</text>
+        <text x="5" y="26" font-size="16">⭐</text><text x="76" y="20" font-size="14">🎉</text>
+      </svg>
+    </div>`;
+}
+
+function openLesson(id) {
+  currentLesson = LESSONS.find(l=>l.id===id);
+  wordIdx = 0;
+  renderLesson();
+}
+
+function renderLesson() {
+  const wlist = WORDS[currentLesson.title.split(' ')[0]] || ['HELLO 👋','WORLD 🌍','HAPPY 😊','GOOD 👍','YES ✅'];
+  const word = wlist[wordIdx];
+  document.getElementById('app').innerHTML = `
+    <!-- Word card screen — exact from prototype -->
+    <div style="height:100vh;background:linear-gradient(160deg,#fef3c7,#fde68a);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;position:relative">
+      <button onclick="renderHome()" style="position:absolute;top:20px;left:20px;background:#fff;border:none;border-radius:14px;padding:10px 18px;font-family:'Nunito',sans-serif;font-weight:800;font-size:15px;color:#92400e">← Назад</button>
+      <div style="font-size:18px;font-family:'Nunito',sans-serif;font-weight:800;color:#92400e;margin-bottom:20px">${currentLesson.title}</div>
+
+      <!-- Big word card -->
+      <div style="background:#fff;border-radius:40px;padding:40px 60px;text-align:center;box-shadow:0 8px 40px rgba(245,158,11,.3);margin-bottom:32px;min-width:280px">
+        <div style="font-size:80px;line-height:1;margin-bottom:16px">${word.split(' ')[1]}</div>
+        <div style="font-family:'Nunito',sans-serif;font-weight:900;font-size:36px;color:#1e3a8a;letter-spacing:4px">${word.split(' ')[0]}</div>
+      </div>
+
+      <!-- Navigation buttons -->
+      <div style="display:flex;gap:14px">
+        <button onclick="prevWord()" style="width:64px;height:64px;border-radius:50%;background:#fff;border:none;font-size:28px;box-shadow:0 4px 16px rgba(0,0,0,.1)">⬅️</button>
+        <button onclick="nextWord()" style="width:64px;height:64px;border-radius:50%;background:#fff;border:none;font-size:28px;box-shadow:0 4px 16px rgba(0,0,0,.1)">➡️</button>
+      </div>
+
+      <!-- Dots -->
+      <div style="display:flex;gap:8px;margin-top:20px">
+        ${wlist.map((_,i)=>`<div style="width:12px;height:12px;border-radius:50%;background:${i===wordIdx?'#f59e0b':'rgba(245,158,11,.3)'}"></div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function prevWord() {
+  const wlist = WORDS[currentLesson.title.split(' ')[0]] || [];
+  wordIdx = Math.max(0, wordIdx-1);
+  renderLesson();
+}
+function nextWord() {
+  const wlist = WORDS[currentLesson.title.split(' ')[0]] || [];
+  wordIdx = Math.min(wlist.length-1, wordIdx+1);
+  renderLesson();
+}
+
+renderHome();
+</script>
+</body>
+</html>

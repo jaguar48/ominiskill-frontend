@@ -1,0 +1,391 @@
+/* ============================================================
+   Dashboard CSS — EXACT match to omni-skill-center_2_.html
+   Every value traced directly from the React component styles.
+   ============================================================ */
+
+/* ── App shell ───────────────────────────────────────────── */
+.app-shell {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--font-body);
+}
+
+/* ── Sidebar — EXACT from prototype Sidebar component ────── */
+/* width:218, background:var(--navy), padding:"18px 10px", gap:2 */
+.sidebar {
+  width: var(--sidebar-w);          /* 218px */
+  background: var(--navy);
+  display: flex;
+  flex-direction: column;
+  padding: 18px 10px;
+  gap: 2px;
+  flex-shrink: 0;
+  height: 100vh;
+  overflow-y: auto;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 200;
+  transition: transform var(--transition);
+}
+@media (max-width: 1023px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
+}
+
+/* Logo — padding:"0 10px 18px", gap:9 */
+.sidebar-logo {
+  padding: 0 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+/* Logo icon — width:32, height:32, borderRadius:9, gradient(135deg,blue,sky) */
+.sidebar-logo-icon {
+  width: 32px; height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--blue), var(--sky));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0;
+}
+/* Logo text — Nunito 900, 16px, white, sky span */
+.sidebar-logo-text {
+  font-family: var(--font-head);
+  font-weight: 900;
+  font-size: 16px;
+  color: #fff;
+}
+.sidebar-logo-text span { color: var(--sky); }
+
+/* Nav item — EXACT from prototype button style:
+   padding:"9px 12px", borderRadius:10,
+   active bg:"rgba(56,189,248,.2)", active color:"var(--sky)"
+   inactive color:"rgba(255,255,255,.55)"
+   fontFamily:font-head, fontWeight active:700 inactive:500, fontSize:13 */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255,255,255,.55);
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: 13px;
+  border: none;
+  text-align: left;
+  text-decoration: none;
+  transition: all var(--transition);
+  cursor: pointer;
+  width: 100%;
+  margin-bottom: 2px;
+}
+.nav-item:hover { background: rgba(255,255,255,.06); }
+.nav-item.active {
+  background: rgba(56,189,248,.2);
+  color: var(--sky);
+  font-weight: 700;
+}
+.nav-icon { display: flex; align-items: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto;
+  background: var(--coral);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: var(--r-chip);
+  font-family: var(--font-head);
+}
+
+/* Sidebar footer — padding:"12px 10px", borderTop:"1px solid rgba(255,255,255,.08)" */
+.sidebar-footer {
+  padding: 12px 10px;
+  border-top: 1px solid rgba(255,255,255,.08);
+  margin-top: auto;
+}
+/* User in footer — gap:8, avatar 30px */
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+.sidebar-user-name {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-user-role {
+  font-size: 10px;
+  color: var(--sky);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.sidebar-logout {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--r-btn);
+  font-size: 12px; font-weight: 600; font-family: var(--font-head);
+  color: rgba(255,255,255,.45);
+  transition: all var(--transition);
+  cursor: pointer; width: 100%; background: none; border: none;
+  margin-top: 4px;
+}
+.sidebar-logout:hover { background: rgba(239,68,68,.15); color: #fca5a5; }
+
+/* ── Topbar — height:56, surface bg, border-bottom ──────── */
+.topbar {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--nav-h);  /* 56px */
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  z-index: 150;
+  flex-shrink: 0;
+}
+@media (max-width: 1023px) { .topbar { display: flex; } }
+.topbar-logo {
+  font-family: var(--font-head);
+  font-weight: 900;
+  font-size: 16px;
+  color: var(--navy);
+}
+.topbar-logo span { color: var(--sky); }
+.topbar-menu { font-size: 20px; background: none; border: none; cursor: pointer; color: var(--text2); }
+.sidebar-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(15,31,74,.4); z-index: 190;
+}
+.sidebar-overlay.open { display: block; }
+
+/* ── Page header — EXACT from TopBar component ──────────── */
+.page-topbar {
+  height: var(--nav-h);   /* 56px */
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.page-topbar-title {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--navy);
+}
+
+/* ── Main content area ───────────────────────────────────── */
+.main-wrap {
+  margin-left: var(--sidebar-w);  /* 218px */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+@media (max-width: 1023px) { .main-wrap { margin-left: 0; } }
+
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px;
+}
+@media (max-width: 1023px) {
+  .main-content { padding: calc(var(--nav-h) + 16px) 16px 24px; }
+}
+
+/* ── Card — EXACT: borderRadius:18, border, shadow-sm ────── */
+.card {
+  background: var(--surface);
+  border-radius: var(--r-card);   /* 18px */
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.card-hover:hover { transform: translateY(-2px); }
+.card-hover { transition: transform var(--transition), box-shadow var(--transition); }
+
+/* ── Chip — EXACT: borderRadius:99, padding:3px 10px, Nunito 600 12px */
+.chip {
+  background: var(--sky-light);
+  color: var(--blue);
+  border-radius: var(--r-chip);
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-head);
+  white-space: nowrap;
+}
+
+/* ── Buttons — EXACT from prototype Btn component ───────── */
+/* primary: gradient(135deg,blue,blue-mid), radius:10 */
+.btn-primary {
+  background: linear-gradient(135deg, var(--blue), var(--blue-mid));
+  color: #fff;
+  border: none;
+  border-radius: var(--r-btn);
+  font-family: var(--font-head);
+  font-weight: 700;
+  cursor: pointer;
+}
+/* secondary: bg2, border, radius:10 */
+.btn-secondary {
+  background: var(--bg2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-btn);
+  font-family: var(--font-head);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text2);
+  border: none;
+  border-radius: var(--r-btn);
+  font-family: var(--font-head);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-danger { background: var(--coral-light); color: var(--coral); border: 1px solid var(--coral); border-radius: var(--r-btn); font-family: var(--font-head); font-weight: 700; cursor: pointer; }
+.btn-sky    { background: var(--sky); color: var(--navy); border: none; border-radius: var(--r-btn); font-family: var(--font-head); font-weight: 700; cursor: pointer; }
+.btn-gold   { background: var(--gold); color: var(--navy); border: none; border-radius: var(--r-btn); font-family: var(--font-head); font-weight: 700; cursor: pointer; }
+.btn-green  { background: var(--green); color: #fff; border: none; border-radius: var(--r-btn); font-family: var(--font-head); font-weight: 700; cursor: pointer; }
+
+/* Sizes: sm:6/12/12, md:9/18/14, lg:13/28/15 */
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-md { padding: 9px 18px; font-size: 14px; }
+.btn-lg { padding: 13px 28px; font-size: 15px; }
+.btn-full { width: 100%; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ── Progress bar — EXACT PBar component ────────────────── */
+/* gradient(90deg, color, colorbb), radius:99, bg:bg2 */
+.pbar {
+  background: var(--bg2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.pbar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width .6s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Welcome banner ──────────────────────────────────────── */
+.welcome-banner {
+  background: linear-gradient(135deg, var(--navy), var(--blue));
+  border-radius: 20px;
+  padding: 22px 26px;
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+}
+
+/* ── XP card ─────────────────────────────────────────────── */
+.xp-card {
+  background: linear-gradient(135deg, var(--navy), var(--blue));
+  border-radius: var(--r-card);
+  padding: 18px;
+  color: #fff;
+}
+
+/* ── Today's lesson row ──────────────────────────────────── */
+.lesson-today {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  background: var(--sky-light);
+  border-radius: 14px;
+  margin-bottom: 8px;
+  border: 1px solid var(--sky);
+}
+
+/* ── Stats grid ──────────────────────────────────────────── */
+.stats-grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+.stats-grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.stats-grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+@media (max-width: 900px)  { .stats-grid-4 { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 600px)  { .stats-grid-4, .stats-grid-3 { grid-template-columns: 1fr; } }
+
+/* ── Quick action grid (2x2) ─────────────────────────────── */
+.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ── Table ───────────────────────────────────────────────── */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table thead tr { background: var(--bg2); }
+.data-table th { padding: 10px 14px; text-align: left; font-family: var(--font-head); font-weight: 700; font-size: 11px; color: var(--text2); }
+.data-table td { padding: 12px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text2); }
+
+/* ── Form inputs — EXACT from prototype ─────────────────── */
+.form-input {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--r-input);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: border-color var(--transition);
+}
+.form-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+.form-input::placeholder { color: var(--text3); }
+.form-label { font-family: var(--font-head); font-weight: 600; font-size: 12px; color: var(--text2); margin-bottom: 5px; display: block; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+.form-error   { font-size: 12px; color: var(--coral); background: var(--coral-light); border-radius: var(--r-sm); padding: 8px 12px; }
+.form-success { font-size: 12px; color: var(--green); background: var(--green-light); border-radius: var(--r-sm); padding: 8px 12px; }
+
+/* ── Modal ───────────────────────────────────────────────── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,31,74,.5); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border-radius: var(--r-card); padding: 24px; width: 100%; max-width: 480px; box-shadow: var(--shadow-lg); border: 1px solid var(--border); animation: modalIn .2s ease; }
+.modal-title { font-family: var(--font-head); font-weight: 900; font-size: 18px; color: var(--navy); margin-bottom: 18px; }
+@keyframes modalIn { from { opacity:0; transform:scale(.96); } to { opacity:1; transform:scale(1); } }
+
+/* ── Toast ───────────────────────────────────────────────── */
+#toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { padding: 12px 18px; border-radius: var(--r-btn); font-size: 13px; font-weight: 600; font-family: var(--font-head); box-shadow: var(--shadow-md); pointer-events: all; animation: slideIn .2s ease; max-width: 300px; }
+.toast-success { background: var(--green); color: #fff; }
+.toast-error   { background: var(--coral); color: #fff; }
+.toast-info    { background: var(--navy); color: #fff; }
+@keyframes slideIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+
+/* ── Skeleton ────────────────────────────────────────────── */
+.skeleton { background: linear-gradient(90deg, var(--bg2) 25%, var(--bg) 50%, var(--bg2) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--r-btn); }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ── Empty state ─────────────────────────────────────────── */
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text3); }
+.empty-state-icon  { font-size: 36px; margin-bottom: 10px; }
+.empty-state-title { font-size: 14px; font-weight: 700; font-family: var(--font-head); color: var(--text2); margin-bottom: 4px; }
+.empty-state-sub   { font-size: 12px; }
+
+/* ── Pagination ──────────────────────────────────────────── */
+.pagination { display: flex; gap: 4px; justify-content: center; margin-top: 20px; }
+.page-btn { width: 32px; height: 32px; border-radius: var(--r-sm); font-size: 12px; font-weight: 700; font-family: var(--font-head); border: 1px solid var(--border); background: var(--surface); color: var(--text2); cursor: pointer; transition: all var(--transition); }
+.page-btn:hover  { border-color: var(--blue); color: var(--blue); }
+.page-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+/* ── Scrollbar ───────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }

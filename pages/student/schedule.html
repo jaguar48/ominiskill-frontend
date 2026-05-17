@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Schedule — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/variables.css">
+<link rel="stylesheet" href="../../css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">My Schedule</h1>
+    <div style="display:flex;gap:8px">
+      <button id="btn-week" class="btn-primary btn-sm" onclick="setView('week')" style="display:flex;align-items:center;gap:5px">📅 Неделя</button>
+      <button id="btn-list" class="btn-secondary btn-sm" onclick="setView('list')" style="display:flex;align-items:center;gap:5px">📋 Список</button>
+      <button class="btn-primary btn-sm" onclick="showBooking()">+ Новый урок</button>
+    </div>
+  </header>
+  <div class="main-content" id="mc">
+    <div class="skeleton" style="height:400px;border-radius:18px"></div>
+  </div>
+</div>
+
+<!-- Booking modal -->
+<div class="modal-overlay" id="bk-modal">
+  <div class="modal" style="max-width:700px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <button onclick="Modal.close('bk-modal')" style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:8px;display:flex;cursor:pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      </button>
+      <h2 style="font-family:var(--font-head);font-weight:900;font-size:20px;color:var(--navy)">Записаться на урок</h2>
+    </div>
+    <div id="bk-body"></div>
+  </div>
+</div>
+
+<script src="../../js/config.js"></script>
+<script src="../../js/auth.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/utils.js"></script>
+<script src="../../js/components/toast.js"></script>
+<script src="../../js/components/modal.js"></script>
+<script src="../../js/components/ui.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/page.js"></script>
+<script>
+Page.init({ title: 'My Schedule', role: 'STUDENT' });
+const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DS = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+let bkgs = [], vw = 'week', selT = null, selS = null;
+
+function setView(v) {
+  vw = v;
+  document.getElementById('btn-week').className = v==='week'?'btn-primary btn-sm':'btn-secondary btn-sm';
+  document.getElementById('btn-list').className = v==='list'?'btn-primary btn-sm':'btn-secondary btn-sm';
+  render();
+}
+
+async function load() {
+  try {
+    const d = await API.students.schedule();
+    bkgs = [...(d.upcoming||[]), ...(d.past||[])];
+    render();
+  } catch(e) { Toast.error(e.message); }
+}
+
+function render() { vw==='week' ? renderWeek() : renderList(); }
+
+function renderWeek() {
+  const today = new Date();
+  const days = Array.from({length:6}, (_,i) => {
+    const d = new Date(today); d.setDate(today.getDate()+i);
+    return { label: DS[d.getDay()]+' '+d.getDate(), d };
+  });
+  const slots = ['09:00','10:00','11:00','13:00','14:00','15:00','16:00','17:00'];
+  document.getElementById('mc').innerHTML = `
+    <div class="card" style="padding:16px;overflow-x:auto">
+      <div style="display:grid;grid-template-columns:72px repeat(6,1fr);gap:0;min-width:640px">
+        <div style="padding:8px;font-size:10px;color:var(--text3);font-family:var(--font-head);font-weight:600">ВРЕМЯ</div>
+        ${days.map((d,i)=>`<div style="padding:8px;text-align:center;font-family:var(--font-head);font-weight:700;font-size:11px;color:${i===0?'var(--blue)':'var(--text2)'};border-bottom:2px solid var(--border)">${d.label}${i===0?'<span style="display:block;font-size:9px;color:var(--blue)">Сегодня</span>':''}</div>`).join('')}
+        ${slots.map(t=>`
+          <div style="padding:9px 7px;font-size:10px;color:var(--text3);font-weight:500;border-top:1px solid var(--border)">${t}</div>
+          ${days.map(d=>{
+            const b = bkgs.find(x=>{
+              const bd=new Date(x.lesson?.scheduledAt);
+              return bd.toDateString()===d.d.toDateString() && bd.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})===t;
+            });
+            const done = b?.status==='COMPLETED';
+            return `<div style="border-top:1px solid var(--border);border-left:1px solid var(--border);padding:3px;min-height:44px">${b?`<div style="background:${done?'var(--green-light)':'var(--sky-light)'};border:1px solid ${done?'var(--green)':'var(--blue)'};border-radius:7px;padding:5px 7px;cursor:pointer" onclick="location.href='../../pages/student/live-lesson.html'"><div style="font-family:var(--font-head);font-weight:700;font-size:10px;color:${done?'var(--green)':'var(--blue)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.lesson?.title||'Урок'}</div><div style="font-size:9px;color:var(--text3)">${b.teacher?.user?.firstName||''}</div></div>`:''}</div>`;
+          }).join('')}`).join('')}
+      </div>
+    </div>`;
+}
+
+function renderList() {
+  if (!bkgs.length) { document.getElementById('mc').innerHTML = UI.empty('Нет уроков','Запишитесь на первый урок','📅'); return; }
+  const sorted = [...bkgs].sort((a,b)=>new Date(a.lesson?.scheduledAt)-new Date(b.lesson?.scheduledAt));
+  document.getElementById('mc').innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${
+    sorted.map(b=>{
+      const d=new Date(b.lesson?.scheduledAt); const done=b.status==='COMPLETED';
+      return `<div class="card" style="padding:16px 18px;display:flex;align-items:center;gap:12px">
+        <div style="width:44px;height:44px;border-radius:11px;background:${done?'var(--green-light)':'var(--sky-light)'};display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+          <div style="font-size:9px;color:${done?'var(--green)':'var(--blue)'};font-weight:600">${MN[d.getMonth()]}</div>
+          <div style="font-family:var(--font-head);font-weight:900;font-size:17px;color:${done?'var(--green)':'var(--blue)'};line-height:1">${d.getDate()}</div>
+        </div>
+        <div style="flex:1">
+          <div style="font-family:var(--font-head);font-weight:700;font-size:14px">${b.lesson?.title||'Урок'}</div>
+          <div style="font-size:12px;color:var(--text2)">${d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})} · ${b.teacher?.user?.firstName||''} ${b.teacher?.user?.lastName||''}</div>
+        </div>
+        <span style="background:${done?'var(--green-light)':'var(--sky-light)'};color:${done?'var(--green)':'var(--blue)'};border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;font-family:var(--font-head)">${done?'Завершён':'Предстоит'}</span>
+        ${!done?`
+          <div style="display:flex;gap:6px">
+            <button class="btn-primary btn-sm" onclick="location.href='../../pages/student/live-lesson.html'">Войти</button>
+            <button onclick="cancelBooking('${b.id}',this)"
+              style="background:var(--coral-light);color:var(--coral);border:1px solid var(--coral);border-radius:var(--r-btn);padding:5px 12px;font-size:12px;font-family:var(--font-head);font-weight:600;cursor:pointer">
+              Отменить
+            </button>
+          </div>`:''}
+      </div>`;
+    }).join('')
+  }</div>`;
+}
+
+async function showBooking() {
+  try {
+    const res = await API.teachers.list(1);
+    const teachers = res.data || [];
+    selT = null; selS = null;
+    document.getElementById('bk-body').innerHTML = `
+      <div style="font-family:var(--font-head);font-weight:700;font-size:14px;margin-bottom:12px;color:var(--navy)">1. Выберите учителя</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px">
+        ${teachers.map(t=>`
+          <div onclick="pickTeacher('${t.id}','${t.user?.firstName} ${t.user?.lastName}',this)"
+            data-tid="${t.id}"
+            style="background:var(--surface);border-radius:16px;padding:18px;border:2px solid var(--border);cursor:pointer;text-align:center;transition:all .15s">
+            <div style="width:48px;height:48px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-head);font-weight:800;font-size:20px;margin:0 auto 8px">${(t.user?.firstName||'T').charAt(0)}</div>
+            <div style="font-family:var(--font-head);font-weight:800;font-size:14px;margin-bottom:3px">${t.user?.firstName} ${t.user?.lastName}</div>
+            <div style="font-size:11px;color:var(--text3);margin-bottom:6px">${(t.specializations||[]).slice(0,2).join(' · ')}</div>
+            <div style="font-size:11px;color:var(--gold)">⭐ ${t.rating?.toFixed(1)||'4.9'}</div>
+          </div>`).join('')}
+      </div>
+      <div id="bk-step2"></div>`;
+    Modal.open('bk-modal');
+  } catch(e) { Toast.error(e.message); }
+}
+
+function pickTeacher(id, name, el) {
+  selT = {id, name};
+  document.querySelectorAll('[data-tid]').forEach(e=>{e.style.borderColor='var(--border)';e.style.background='var(--surface)';});
+  el.style.borderColor='var(--blue)'; el.style.background='var(--sky-light)';
+  const days = Array.from({length:6},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return {label:DS[d.getDay()]+' '+d.getDate(), slots:i%2===0?['09:00','15:00']:['10:00','14:00','17:00']};});
+  document.getElementById('bk-step2').innerHTML = `
+    <div style="font-family:var(--font-head);font-weight:700;font-size:14px;margin-bottom:12px;color:var(--navy)">2. Выберите время</div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:20px">
+      ${days.map(d=>`<div>
+        <div style="text-align:center;font-family:var(--font-head);font-weight:700;font-size:11px;color:var(--text2);margin-bottom:6px;padding:5px 0;background:var(--bg2);border-radius:7px">${d.label}</div>
+        ${d.slots.map(s=>`<div onclick="pickSlot('${d.label}','${s}',this)" data-sl="${d.label}-${s}" style="padding:7px 4px;margin:3px 0;border-radius:7px;text-align:center;font-size:11px;font-family:var(--font-head);font-weight:600;cursor:pointer;background:var(--sky-light);color:var(--blue);transition:all .15s">${s}</div>`).join('')}
+      </div>`).join('')}
+    </div>
+    <div id="bk-confirm"></div>`;
+}
+
+function pickSlot(day, time, el) {
+  selS = {day, time};
+  document.querySelectorAll('[data-sl]').forEach(e=>{e.style.background='var(--sky-light)';e.style.color='var(--blue)';});
+  el.style.background='var(--blue)'; el.style.color='#fff';
+  document.getElementById('bk-confirm').innerHTML = `
+    <div style="background:var(--sky-light);border-radius:14px;padding:18px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--sky)">
+      <div>
+        <div style="font-family:var(--font-head);font-weight:800;font-size:14px">Подтвердить бронирование</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:3px">${selT.name} · ${day} в ${time} · 50 мин</div>
+      </div>
+      <button class="btn-primary btn-md" onclick="doBook()">Подтвердить →</button>
+    </div>`;
+}
+
+async function doBook() {
+  try {
+    // Build actual datetime from selected day + time
+    const today = new Date();
+    const dayOffset = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'].indexOf(selS.day.split(' ')[0]);
+    const currentDay = today.getDay();
+    const diff = (dayOffset - currentDay + 7) % 7;
+    const bookDate = new Date(today);
+    bookDate.setDate(today.getDate() + diff);
+    const [h, m] = selS.time.split(':');
+    bookDate.setHours(parseInt(h), parseInt(m), 0, 0);
+    await API.bookings.create({ teacherId: selT.id, scheduledAt: bookDate.toISOString(), durationMin: 50 });
+    Modal.close('bk-modal');
+    Toast.success('🎉 Урок забронирован! Напоминание придёт за 15 минут.');
+    load();
+  } catch(e) { Toast.error(e.message); }
+}
+
+async function cancelBooking(id, btn) {
+  const ok = await Modal.confirm('Отменить урок?', {danger:true, confirmText:'Отменить'});
+  if (!ok) return;
+  btn.textContent = '...'; btn.disabled = true;
+  try {
+    await API.bookings.cancel(id, { reason: 'Student cancelled' });
+    Toast.success('Урок отменён');
+    load();
+  } catch(e) {
+    Toast.error(e.message);
+    btn.textContent = 'Отменить'; btn.disabled = false;
+  }
+}
+
+load();
+</script>
+</body>
+</html>

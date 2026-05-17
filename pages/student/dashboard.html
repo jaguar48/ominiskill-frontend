@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — OmniSkill Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../css/variables.css" />
+  <link rel="stylesheet" href="../../css/dashboard.css" />
+</head>
+<body>
+<div id="app-nav"></div>
+
+<!-- Main wrap: sidebar offset + topbar -->
+<div class="main-wrap">
+  <!-- TopBar — exact from prototype: h56, surface, border-bottom -->
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">Dashboard</h1>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="btn-secondary btn-sm" style="display:flex;align-items:center;gap:5px">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+        Switch Role
+      </button>
+      <button style="background:var(--bg2);border:none;border-radius:9px;padding:7px;display:flex;position:relative;cursor:pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        <span style="position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--coral);border:2px solid var(--surface)"></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="main-content">
+    <!-- Welcome banner — gradient(135deg, navy, blue), radius:20 -->
+    <div class="welcome-banner" id="banner">
+      <div>
+        <div style="font-size:13px;opacity:.75;margin-bottom:3px">Добрый день, Alex 👋</div>
+        <div style="font-family:var(--font-head);font-weight:900;font-size:19px;margin-bottom:8px" id="banner-title">Loading...</div>
+        <div style="display:flex;gap:14px;font-size:12px;opacity:.85" id="banner-stats"></div>
+      </div>
+      <div id="banner-right"></div>
+    </div>
+
+    <!-- 2-column: left content + right sidebar -->
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px">
+      <!-- LEFT -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+
+        <!-- Today's lessons -->
+        <div class="card" style="padding:18px" id="today-card">
+          <div class="skeleton" style="height:80px"></div>
+        </div>
+
+        <!-- Upcoming lessons -->
+        <div class="card" style="padding:18px" id="upcoming-card">
+          <div class="skeleton" style="height:120px"></div>
+        </div>
+
+        <!-- Continue learning -->
+        <div class="card" style="padding:18px" id="courses-card">
+          <div class="skeleton" style="height:100px"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <!-- XP card — gradient(135deg, navy, blue) -->
+        <div class="xp-card" id="xp-card">
+          <div class="skeleton" style="height:90px;background:rgba(255,255,255,.1)"></div>
+        </div>
+
+        <!-- This week stats -->
+        <div class="card" style="padding:14px" id="week-card">
+          <div class="skeleton" style="height:100px"></div>
+        </div>
+
+        <!-- Quick actions 2x2 grid -->
+        <div class="quick-grid" id="quick-grid">
+          <div class="skeleton" style="height:72px"></div>
+          <div class="skeleton" style="height:72px"></div>
+          <div class="skeleton" style="height:72px"></div>
+          <div class="skeleton" style="height:72px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../../js/config.js"></script>
+<script src="../../js/auth.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/utils.js"></script>
+<script src="../../js/components/toast.js"></script>
+<script src="../../js/components/modal.js"></script>
+<script src="../../js/components/ui.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/page.js"></script>
+<script>
+  Page.init({ title: 'Dashboard', role: 'STUDENT' });
+
+  async function load() {
+    try {
+      const d = await API.students.dashboard();
+      const u = d.user || Auth.getUser();
+      const g = d.gamification;
+      const today   = d.upcomingLessons?.filter(l => {
+        const ld = new Date(l.scheduledAt); const now = new Date();
+        return ld.toDateString() === now.toDateString();
+      }) || [];
+      const upcoming = d.upcomingLessons?.filter(l => {
+        const ld = new Date(l.scheduledAt); const now = new Date();
+        return ld > now && ld.toDateString() !== now.toDateString();
+      }).slice(0, 3) || [];
+
+      // Banner
+      const greeting = u.firstName ? `Добрый день, ${u.firstName} 👋` : 'Good day! 👋';
+      document.getElementById('banner').querySelector('[style*="opacity:.75"]').textContent = greeting;
+      document.getElementById('banner-title').textContent =
+        today.length > 0 ? `У вас ${today.length} урок сегодня` : 'Нет уроков сегодня';
+      document.getElementById('banner-stats').innerHTML =
+        `<span>🔥 ${g?.streak||0} дней</span><span>⚡ ${(g?.xp||0).toLocaleString()} XP</span><span>🎯 Уровень ${g?.level||1}</span>`;
+
+      // Banner right — next lesson box or book button
+      document.getElementById('banner-right').innerHTML = today.length > 0 ? `
+        <div onclick="location.href='../../pages/student/live-lesson.html'"
+          style="background:rgba(255,255,255,.15);border-radius:14px;padding:12px 16px;cursor:pointer;border:1px solid rgba(255,255,255,.25)">
+          <div style="font-size:11px;opacity:.7;margin-bottom:3px">Следующий урок</div>
+          <div style="font-family:var(--font-head);font-weight:800;font-size:14px">${today[0].subject || today[0].title}</div>
+          <div style="font-size:11px;opacity:.75">${new Date(today[0].scheduledAt).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})} · ${today[0].teacher?.user?.firstName || 'Teacher'}</div>
+        </div>` :
+        `<button class="btn-ghost btn-md" onclick="location.href='../../pages/student/schedule.html'"
+          style="color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:12px">Записаться на урок →</button>`;
+
+      // Today's lessons
+      document.getElementById('today-card').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--navy)">Уроки сегодня</div>
+          <button class="btn-ghost btn-sm" onclick="location.href='../../pages/student/schedule.html'" style="font-size:12px">Все уроки</button>
+        </div>
+        ${today.length === 0 ? `
+          <div style="text-align:center;padding:20px 0;color:var(--text3)">
+            <div style="font-size:28px;margin-bottom:6px">📅</div>
+            <div style="font-size:13px">Нет запланированных уроков</div>
+            <button class="btn-primary btn-sm" style="margin-top:10px" onclick="location.href='../../pages/student/schedule.html'">Записаться</button>
+          </div>` :
+          today.map(l => `
+            <div class="lesson-today">
+              <div style="width:42px;height:42px;border-radius:10px;background:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+              </div>
+              <div style="flex:1">
+                <div style="font-family:var(--font-head);font-weight:700;font-size:13px">${l.subject || l.title}</div>
+                <div style="font-size:11px;color:var(--text2)">${new Date(l.scheduledAt).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})} (${l.durationMin||50} мин) · ${l.teacher?.user?.firstName||'Teacher'}</div>
+              </div>
+              <button class="btn-primary btn-sm" onclick="location.href='../../pages/student/live-lesson.html'">Войти</button>
+            </div>`).join('')}
+      `;
+
+      // Upcoming
+      const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      document.getElementById('upcoming-card').innerHTML = `
+        <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--navy);margin-bottom:12px">Ближайшие уроки</div>
+        ${upcoming.length === 0 ? `<div style="font-size:13px;color:var(--text3);text-align:center;padding:16px 0">Нет ближайших уроков</div>` :
+          upcoming.map((l, i) => {
+            const d = new Date(l.scheduledAt);
+            const time = d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+            return `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:${i < upcoming.length-1 ? '1px solid var(--border)' : 'none'}">
+              <div style="width:40px;height:40px;border-radius:9px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+                <div style="font-size:10px;color:var(--text3);font-weight:600">${MONTHS[d.getMonth()]}</div>
+                <div style="font-family:var(--font-head);font-weight:900;font-size:15px;line-height:1">${d.getDate()}</div>
+              </div>
+              <div style="flex:1">
+                <div style="font-family:var(--font-head);font-weight:700;font-size:13px">${l.subject||l.title}</div>
+                <div style="font-size:11px;color:var(--text3)">${time} · ${l.teacher?.user?.firstName||'Teacher'}</div>
+              </div>
+              ${chip(time, 'var(--blue)', 'var(--sky-light)')}
+            </div>`;
+          }).join('')}
+        <div style="margin-top:12px">
+          <button class="btn-secondary btn-sm" onclick="location.href='../../pages/student/schedule.html'">+ Новый урок</button>
+        </div>
+      `;
+
+      // Continue learning
+      const courses = d.recentCourses || [];
+      document.getElementById('courses-card').innerHTML = `
+        <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--navy);margin-bottom:12px">Продолжить обучение</div>
+        ${courses.length === 0 ? `<div style="font-size:13px;color:var(--text3)">Нет начатых курсов</div>` :
+          courses.map((e, i) => {
+            const m = getCategoryMeta(e.course.category);
+            const iconMap = { ENGLISH:'globe', PROGRAMMING:'code', IELTS_PREP:'quiz' };
+            const ic = iconMap[e.course.category] || 'globe';
+            return `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="location.href='../../pages/student/courses.html'">
+              <div style="width:38px;height:38px;border-radius:9px;background:${m.color};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <span style="font-size:18px">${m.icon}</span>
+              </div>
+              <div style="flex:1">
+                <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+                  <span style="font-family:var(--font-head);font-weight:700;font-size:13px">${e.course.title}</span>
+                  <span style="font-size:11px;color:var(--text3)">64%</span>
+                </div>
+                ${pbar(64, m.text, 6, 'var(--bg2)')}
+              </div>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </div>`;
+          }).join('')}
+      `;
+
+      // XP card
+      const lp = getLevelProgress(g?.xp || 0);
+      document.getElementById('xp-card').innerHTML = `
+        <div style="font-size:12px;opacity:.75;margin-bottom:2px">Уровень ${g?.level || 1}</div>
+        <div style="font-family:var(--font-head);font-weight:900;font-size:26px;margin-bottom:6px">${(g?.xp||0).toLocaleString()} XP</div>
+        <div style="font-size:12px;opacity:.75;margin-bottom:8px">${lp.next - (g?.xp||0)} XP до Уровня ${lp.level+1}</div>
+        ${pbar(lp.pct, 'rgba(255,255,255,.9)')}
+      `;
+
+      // This week
+      document.getElementById('week-card').innerHTML = `
+        <div style="font-family:var(--font-head);font-weight:800;font-size:13px;margin-bottom:10px">Эта неделя</div>
+        ${[
+          { l:'Уроков', v: `${today.length}/5`, c:'var(--blue)' },
+          { l:'XP заработано', v: d.weeklyXp?.reduce((a,w)=>a+w.xp,0) || 340, c:'var(--gold)' },
+          { l:'Игр сыграно', v: 12, c:'var(--purple)' },
+          { l:'Ср. балл квиза', v: '82%', c:'var(--green)' },
+        ].map((s,i) => `
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:${i<3?'1px solid var(--border)':'none'}">
+            <span style="font-size:12px;color:var(--text2)">${s.l}</span>
+            <span style="font-family:var(--font-head);font-weight:700;font-size:12px;color:${s.c}">${s.v}</span>
+          </div>`).join('')}
+      `;
+
+      // Quick actions 2x2
+      const actions = [
+        { icon:'🌐', label:'English', color:'var(--blue)',  href:'/pages/student/courses.html'  },
+        { icon:'🎮', label:'Games',   color:'var(--purple)', href:'/pages/student/game-center.html' },
+        { icon:'📝', label:'Quiz',    color:'var(--green)', href:'/pages/student/quiz.html'     },
+        { icon:'🏆', label:'Board',   color:'var(--gold)',  href:'/pages/student/leaderboard.html' },
+      ];
+      document.getElementById('quick-grid').innerHTML = actions.map(a => `
+        <button onclick="location.href='${a.href}'"
+          style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:all .15s"
+          onmouseenter="this.style.borderColor=this.style.background='${a.color}22'"
+          onmouseleave="this.style.borderColor='var(--border)';this.style.background='var(--surface)'">
+          <div style="width:32px;height:32px;border-radius:8px;background:${a.color}22;display:flex;align-items:center;justify-content:center;font-size:15px">${a.icon}</div>
+          <span style="font-size:11px;font-family:var(--font-head);font-weight:700;color:var(--text2)">${a.label}</span>
+        </button>`).join('');
+
+    } catch (err) {
+      Toast.error(err.message);
+      console.error(err);
+    }
+  }
+
+  load();
+</script>
+</body>
+</html>
+<script>
+// Override load() to show mock data when API fails (preview mode)
+const _origLoad = load;
+window.addEventListener('load', () => {
+  // If API fails, show mock UI after 1.5s
+  setTimeout(() => {
+    const banner = document.getElementById('banner-title');
+    if (banner && banner.textContent === 'Loading...') {
+      // API didn't respond — show mock data
+      showMockDashboard();
+    }
+  }, 2500);
+});
+
+function showMockDashboard() {
+  document.getElementById('banner-title').textContent = 'У вас 1 урок сегодня';
+  document.getElementById('banner-stats').innerHTML =
+    '<span>🔥 14 дней</span><span>⚡ 1 240 XP</span><span>🎯 Уровень 12</span>';
+  document.getElementById('banner-right').innerHTML = `
+    <div style="background:rgba(255,255,255,.15);border-radius:14px;padding:12px 16px;border:1px solid rgba(255,255,255,.25)">
+      <div style="font-size:11px;opacity:.7;margin-bottom:3px">Следующий урок</div>
+      <div style="font-family:var(--font-head);font-weight:800;font-size:14px">Business English</div>
+      <div style="font-size:11px;opacity:.75">15:00 · Sarah Kim</div>
+    </div>`;
+
+  document.getElementById('today-card').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--navy)">Уроки сегодня</div>
+      <button class="btn-ghost btn-sm" style="font-size:12px">Все уроки</button>
+    </div>
+    <div class="lesson-today">
+      <div style="width:42px;height:42px;border-radius:10px;background:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+      </div>
+      <div style="flex:1">
+        <div style="font-family:var(--font-head);font-weight:700;font-size:13px">Business English — Email Writing</div>
+        <div style="font-size:11px;color:var(--text2)">15:00 (50 мин) · Sarah Kim</div>
+      </div>
+      <button class="btn-primary btn-sm">Войти</button>
+    </div>`;
+
+  document.getElementById('upcoming-card').innerHTML = `
+    <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--navy);margin-bottom:12px">Ближайшие уроки</div>
+    ${[
+      {d:'May 5', subj:'JavaScript — Functions & Closures', time:'10:00', teacher:'Marco Reyes'},
+      {d:'May 7', subj:'Business English — Presentations',   time:'17:00', teacher:'Sarah Kim'},
+    ].map((l,i)=>`
+      <div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:${i<1?'1px solid var(--border)':'none'}">
+        <div style="width:40px;height:40px;border-radius:9px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+          <div style="font-size:10px;color:var(--text3);font-weight:600">${l.d.split(' ')[0]}</div>
+          <div style="font-family:var(--font-head);font-weight:900;font-size:15px;line-height:1">${l.d.split(' ')[1]}</div>
+        </div>
+        <div style="flex:1">
+          <div style="font-family:var(--font-head);font-weight:700;font-size:13px">${l.subj}</div>
+          <div style="font-size:11px;color:var(--text3)">${l.time} · ${l.teacher}</div>
+        </div>
+        <span style="background:var(--sky-light);color:var(--blue);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;font-family:var(--font-head)">${l.time}</span>
+      </div>`).join('')}
+    <div style="margin-top:12px"><button class="btn-secondary btn-sm">+ Новый урок</button></div>`;
+
+  document.getElementById('courses-card').innerHTML = `
+    <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--navy);margin-bottom:12px">Продолжить обучение</div>
+    ${[
+      {t:'Business English', p:64, c:'var(--blue)',   i:'🌐'},
+      {t:'JavaScript Basics',p:38, c:'var(--purple)', i:'💻'},
+    ].map((c,i)=>`
+      <div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer">
+        <div style="width:38px;height:38px;border-radius:9px;background:${c.c}22;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px">${c.i}</div>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+            <span style="font-family:var(--font-head);font-weight:700;font-size:13px">${c.t}</span>
+            <span style="font-size:11px;color:var(--text3)">${c.p}%</span>
+          </div>
+          <div style="background:var(--bg2);border-radius:99px;height:6px;overflow:hidden"><div style="height:100%;width:${c.p}%;background:linear-gradient(90deg,${c.c},${c.c}bb);border-radius:99px"></div></div>
+        </div>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>`).join('')}`;
+
+  document.getElementById('xp-card').innerHTML = `
+    <div style="font-size:12px;opacity:.75;margin-bottom:2px">Уровень 12</div>
+    <div style="font-family:var(--font-head);font-weight:900;font-size:26px;margin-bottom:6px">1 240 XP</div>
+    <div style="font-size:12px;opacity:.75;margin-bottom:8px">260 XP до Уровня 13</div>
+    <div style="background:rgba(255,255,255,.2);border-radius:99px;height:7px;overflow:hidden"><div style="height:100%;width:82%;background:rgba(255,255,255,.9);border-radius:99px"></div></div>`;
+
+  document.getElementById('week-card').innerHTML = `
+    <div style="font-family:var(--font-head);font-weight:800;font-size:13px;margin-bottom:10px">Эта неделя</div>
+    ${[
+      {l:'Уроков',        v:'2/5',  c:'var(--blue)'},
+      {l:'XP заработано', v:'340',  c:'var(--gold)'},
+      {l:'Игр сыграно',   v:'12',   c:'var(--purple)'},
+      {l:'Ср. балл квиза',v:'82%',  c:'var(--green)'},
+    ].map((s,i)=>`
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:${i<3?'1px solid var(--border)':'none'}">
+        <span style="font-size:12px;color:var(--text2)">${s.l}</span>
+        <span style="font-family:var(--font-head);font-weight:700;font-size:12px;color:${s.c}">${s.v}</span>
+      </div>`).join('')}`;
+
+  document.getElementById('quick-grid').innerHTML = [
+    {icon:'🌐',label:'English',color:'var(--blue)'},
+    {icon:'🎮',label:'Games',  color:'var(--purple)'},
+    {icon:'📝',label:'Quiz',   color:'var(--green)'},
+    {icon:'🏆',label:'Board',  color:'var(--gold)'},
+  ].map(a=>`
+    <button style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer">
+      <div style="width:32px;height:32px;border-radius:8px;background:${a.color}22;display:flex;align-items:center;justify-content:center;font-size:15px">${a.icon}</div>
+      <span style="font-size:11px;font-family:var(--font-head);font-weight:700;color:var(--text2)">${a.label}</span>
+    </button>`).join('');
+}
+</script>

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Courses — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title" id="page-title">Courses</h1>
+    <div id="topbar-actions">
+      <button class="btn-primary btn-sm" onclick="showCreate()">+ New Course</button>
+    </div>
+  </header>
+  <div class="main-content" id="mc">
+    <div class="skeleton" style="height:300px;border-radius:18px"></div>
+  </div>
+</div>
+
+<!-- Create Course Modal -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal" style="max-width:520px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h2 class="modal-title" style="margin:0" id="create-modal-title">New Course</h2>
+      <button onclick="Modal.close('create-modal')" style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:6px 10px;cursor:pointer">✕</button>
+    </div>
+    <form id="create-form" style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input id="c-title" class="form-input" placeholder="e.g. Listening — B1" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea id="c-desc" class="form-input" rows="2" style="resize:none" placeholder="What students will learn..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select id="c-cat" class="form-input" style="appearance:none">
+            <option value="ENGLISH">🇬🇧 English</option>
+            <option value="BUSINESS_ENGLISH">💼 Business English</option>
+            <option value="IELTS_PREP">📝 IELTS Prep</option>
+            <option value="PROGRAMMING">💻 Programming</option>
+            <option value="KIDS_ENGLISH">🎈 Kids English</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Level</label>
+          <select id="c-level" class="form-input" style="appearance:none">
+            <option>A1</option><option>A2</option><option>B1</option>
+            <option>B2</option><option>C1</option><option>C2</option><option>All Levels</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Age Group</label>
+          <select id="c-age" class="form-input" style="appearance:none">
+            <option value="ADULT">Adult (18+)</option>
+            <option value="TEEN">Teen (13-17)</option>
+            <option value="KIDS">Kids (6-12)</option>
+            <option value="TODDLER">Toddler (3-5)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Duration (hours)</label>
+          <input id="c-hours" type="number" class="form-input" value="10" min="1">
+        </div>
+      </div>
+      <div id="create-err" class="form-error" style="display:none"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button type="button" onclick="Modal.close('create-modal')" class="btn-ghost btn-sm">Cancel</button>
+        <button type="submit" class="btn-primary btn-sm" id="create-btn">Create</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Module Modal -->
+<div class="modal-overlay" id="module-modal">
+  <div class="modal" style="max-width:440px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h2 class="modal-title" style="margin:0">Add Unit</h2>
+      <button onclick="Modal.close('module-modal')" style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:6px 10px;cursor:pointer">✕</button>
+    </div>
+    <form id="module-form" style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label class="form-label">Unit Title</label>
+        <input id="m-title" class="form-input" placeholder="e.g. Unit 1: Introduction to Listening" required>
+      </div>
+      <div id="module-err" class="form-error" style="display:none"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button type="button" onclick="Modal.close('module-modal')" class="btn-ghost btn-sm">Cancel</button>
+        <button type="submit" class="btn-primary btn-sm" id="module-btn">Add Unit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Lesson Modal -->
+<div class="modal-overlay" id="lesson-modal">
+  <div class="modal" style="max-width:500px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h2 class="modal-title" style="margin:0">Add Lesson</h2>
+      <button onclick="Modal.close('lesson-modal')" style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:6px 10px;cursor:pointer">✕</button>
+    </div>
+    <form id="lesson-form" style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label class="form-label">Lesson Title</label>
+        <input id="l-title" class="form-input" placeholder="e.g. News & Current Events" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select id="l-type" class="form-input" style="appearance:none">
+            <option value="LIVE_LESSON">🎥 Live Lesson</option>
+            <option value="VIDEO">📹 Video</option>
+            <option value="READING">📖 Reading</option>
+            <option value="EXERCISE">✏️ Exercise</option>
+            <option value="QUIZ">📝 Quiz</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Duration (min)</label>
+          <input id="l-dur" type="number" class="form-input" value="50" min="5">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Objectives</label>
+        <textarea id="l-body" class="form-input" rows="3" style="resize:none"
+          placeholder="What will students learn and practice in this lesson?"></textarea>
+      </div>
+      <div id="lesson-err" class="form-error" style="display:none"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button type="button" onclick="Modal.close('lesson-modal')" class="btn-ghost btn-sm">Cancel</button>
+        <button type="submit" class="btn-primary btn-sm" id="lesson-btn">Add Lesson</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'Courses', role: 'ADMIN' });
+
+let activeCourseId = null;
+let activeModuleId = null;
+let modulePos = 1;
+let lessonPos = 1;
+
+// ── Course list ───────────────────────────────────────────
+async function load(page=1) {
+  document.getElementById('page-title').textContent = 'Courses';
+  document.getElementById('topbar-actions').innerHTML =
+    `<button class="btn-primary btn-sm" onclick="showCreate()">+ New Course</button>`;
+
+  try {
+    const res = await API.admin.courses(page);
+    const items = res.data||[];
+
+    if (!items.length) {
+      document.getElementById('mc').innerHTML = UI.empty('No courses yet','Create the first skill track','📚');
+      return;
+    }
+
+    // Group by category
+    const groups = {};
+    items.forEach(c => {
+      if (!groups[c.category]) groups[c.category] = [];
+      groups[c.category].push(c);
+    });
+
+    document.getElementById('mc').innerHTML = `
+      ${Object.entries(groups).map(([cat, courses]) => {
+        const m = getCategoryMeta(cat);
+        return `
+          <div style="margin-bottom:24px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+              <span style="font-size:20px">${m.icon}</span>
+              <span style="font-family:var(--font-head);font-weight:800;font-size:15px;color:var(--navy)">${m.label}</span>
+              <span style="font-size:12px;color:var(--text3)">(${courses.length} courses)</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+              ${courses.map(c => `
+                <div class="card" style="padding:16px;cursor:pointer" onclick="openCourse('${c.id}')">
+                  <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px">
+                    <div style="font-family:var(--font-head);font-weight:700;font-size:13px;color:var(--navy);flex:1">${c.title}</div>
+                    ${chip(c.isPublished?'Live':'Draft', c.isPublished?'var(--green)':'var(--text3)', c.isPublished?'var(--green-light)':'var(--bg2)')}
+                  </div>
+                  <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${c.level} · ${c.ageGroup} · ${c.durationHours||0}h · ${c._count?.enrollments||0} students</div>
+                  <div style="display:flex;gap:6px">
+                    <button onclick="event.stopPropagation();openCourse('${c.id}')" class="btn-primary btn-sm" style="flex:1">Manage</button>
+                    <button onclick="event.stopPropagation();toggleCourse('${c.id}',${c.isPublished})"
+                      style="flex:1;background:${c.isPublished?'var(--coral-light)':'var(--green-light)'};color:${c.isPublished?'var(--coral)':'var(--green)'};border:1px solid ${c.isPublished?'var(--coral)':'var(--green)'};border-radius:var(--r-btn);padding:5px;font-size:11px;font-family:var(--font-head);font-weight:600;cursor:pointer">
+                      ${c.isPublished?'Unpublish':'Publish'}
+                    </button>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      }).join('')}
+      <div id="pager">${UI.pagination(res.meta, p=>load(p))}</div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+
+// ── Course detail / curriculum ────────────────────────────
+async function openCourse(courseId) {
+  activeCourseId = courseId;
+  document.getElementById('mc').innerHTML = UI.skeleton(400);
+
+  try {
+    const c = await API.get(`/courses/${courseId}`);
+    const m = getCategoryMeta(c.category);
+    const modules = c.modules || [];
+    modulePos = modules.length + 1;
+
+    document.getElementById('page-title').textContent = c.title;
+    document.getElementById('topbar-actions').innerHTML = `
+      <div style="display:flex;gap:8px;align-items:center">
+        <button onclick="load()" style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:8px 14px;font-family:var(--font-head);font-weight:600;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          Back
+        </button>
+        <button onclick="toggleCourse('${courseId}',${c.isPublished})"
+          style="background:${c.isPublished?'var(--coral-light)':'var(--green-light)'};color:${c.isPublished?'var(--coral)':'var(--green)'};border:1px solid ${c.isPublished?'var(--coral)':'var(--green)'};border-radius:var(--r-btn);padding:7px 16px;font-size:13px;font-family:var(--font-head);font-weight:700;cursor:pointer">
+          ${c.isPublished?'Unpublish':'🚀 Publish'}
+        </button>
+      </div>`;
+
+    document.getElementById('mc').innerHTML = `
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px">
+
+        <!-- Left: curriculum builder -->
+        <div>
+          <!-- Banner -->
+          <div style="background:linear-gradient(135deg,var(--navy),var(--blue));border-radius:18px;padding:20px 24px;color:#fff;margin-bottom:20px">
+            <div style="font-size:28px;margin-bottom:6px">${m.icon}</div>
+            <div style="font-family:var(--font-head);font-weight:900;font-size:20px;margin-bottom:4px">${c.title}</div>
+            <div style="font-size:13px;opacity:.8">${m.label} · ${c.level} · ${c.ageGroup} · ${c.durationHours||0}h</div>
+            ${c.description?`<div style="font-size:13px;opacity:.8;margin-top:6px">${c.description}</div>`:''}
+          </div>
+
+          <!-- Units -->
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:15px;color:var(--navy)">
+              📋 Units (${modules.length})
+            </div>
+            <button onclick="Modal.open('module-modal')" class="btn-primary btn-sm">+ Add Unit</button>
+          </div>
+
+          ${!modules.length ? `
+            <div class="card" style="padding:32px;text-align:center">
+              <div style="font-size:40px;margin-bottom:12px">📝</div>
+              <div style="font-family:var(--font-head);font-weight:700;font-size:15px;color:var(--navy);margin-bottom:8px">No units yet</div>
+              <p style="color:var(--text3);font-size:13px;margin-bottom:16px">Add units to build the curriculum</p>
+              <button onclick="Modal.open('module-modal')" class="btn-primary btn-sm">+ Add First Unit</button>
+            </div>` :
+
+            modules.map((mod, mi) => {
+              const contents = mod.contents || [];
+              lessonPos = contents.length + 1;
+              return `
+                <div class="card" style="padding:16px;margin-bottom:12px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${contents.length?12:0}px">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <div style="width:28px;height:28px;border-radius:8px;background:var(--blue);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-head);font-weight:800;font-size:13px">${mi+1}</div>
+                      <div style="font-family:var(--font-head);font-weight:700;font-size:14px">${mod.title}</div>
+                      <span style="font-size:11px;color:var(--text3)">(${contents.length} lessons)</span>
+                    </div>
+                    <button onclick="openLessonModal('${mod.id}',${contents.length+1})"
+                      style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:5px 12px;font-size:12px;font-family:var(--font-head);font-weight:600;cursor:pointer;color:var(--text2)">
+                      + Add Lesson
+                    </button>
+                  </div>
+                  ${contents.map((ct, ci) => {
+                    const typeIcon = {VIDEO:'📹',QUIZ:'📝',READING:'📖',EXERCISE:'✏️',LIVE_LESSON:'🎥'}[ct.type]||'📄';
+                    const typeColor = {VIDEO:'var(--blue)',QUIZ:'var(--gold)',READING:'var(--green)',EXERCISE:'var(--purple)',LIVE_LESSON:'var(--sky)'}[ct.type]||'var(--text3)';
+                    return `
+                      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg2);border-radius:10px;margin-top:8px">
+                        <span style="font-size:16px">${typeIcon}</span>
+                        <div style="flex:1">
+                          <div style="font-family:var(--font-head);font-weight:600;font-size:13px">${ct.title}</div>
+                          <div style="font-size:11px;color:var(--text3)">${ct.durationMin||50} min · ${ct.type}</div>
+                        </div>
+                        <span style="font-size:11px;color:var(--text3)">Lesson ${ci+1}</span>
+                        ${chip(ct.isPublished?'Live':'Draft', ct.isPublished?'var(--green)':'var(--text3)', ct.isPublished?'var(--green-light)':'var(--bg2)')}
+                      </div>`;
+                  }).join('')}
+                </div>`;
+            }).join('')}
+        </div>
+
+        <!-- Right: stats + info -->
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="card" style="padding:16px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:12px">Stats</div>
+            ${[
+              {l:'Students enrolled', v:c._count?.enrollments||0,                                   c:'var(--blue)'},
+              {l:'Units',             v:modules.length,                                              c:'var(--purple)'},
+              {l:'Total lessons',     v:modules.reduce((a,m)=>a+(m.contents?.length||0),0),         c:'var(--green)'},
+              {l:'Hours',            v:`${c.durationHours||0}h`,                                    c:'var(--gold)'},
+              {l:'Status',           v:c.isPublished?'Published':'Draft',                            c:c.isPublished?'var(--green)':'var(--text3)'},
+            ].map((s,i)=>`
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:${i<4?'1px solid var(--border)':'none'}">
+                <span style="font-size:12px;color:var(--text2)">${s.l}</span>
+                <span style="font-family:var(--font-head);font-weight:700;font-size:12px;color:${s.c}">${s.v}</span>
+              </div>`).join('')}
+          </div>
+
+          <div class="card" style="padding:16px;background:var(--sky-light);border-color:var(--sky)">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--blue);margin-bottom:8px">💡 How it works</div>
+            <ul style="font-size:12px;color:var(--text2);line-height:2;padding-left:16px;margin:0">
+              <li>Students enroll in this course</li>
+              <li>They book 1-on-1 lessons with a teacher</li>
+              <li>Teacher sees which unit is next</li>
+              <li>Teacher marks lesson complete</li>
+              <li>Student progress updates automatically</li>
+            </ul>
+          </div>
+        </div>
+      </div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+
+// ── Create course ─────────────────────────────────────────
+function showCreate() { Modal.open('create-modal'); }
+
+document.getElementById('create-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('create-btn');
+  const err = document.getElementById('create-err');
+  btn.textContent = 'Creating...'; btn.disabled = true; err.style.display = 'none';
+  try {
+    const res = await API.post('/courses', {
+      title:        document.getElementById('c-title').value,
+      description:  document.getElementById('c-desc').value || undefined,
+      category:     document.getElementById('c-cat').value,
+      level:        document.getElementById('c-level').value,
+      ageGroup:     document.getElementById('c-age').value,
+      durationHours: parseInt(document.getElementById('c-hours').value)||10,
+    });
+    const id = res.id || res.data?.id || res;
+    Toast.success('Course created!');
+    Modal.close('create-modal');
+    document.getElementById('create-form').reset();
+    document.getElementById('c-hours').value = '10';
+    openCourse(id);
+  } catch(ex) {
+    err.textContent = ex.message; err.style.display = '';
+    btn.textContent = 'Create'; btn.disabled = false;
+  }
+};
+
+// ── Add module/unit ───────────────────────────────────────
+document.getElementById('module-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('module-btn');
+  const err = document.getElementById('module-err');
+  btn.textContent = 'Adding...'; btn.disabled = true; err.style.display = 'none';
+  try {
+    await API.post(`/courses/${activeCourseId}/modules`, {
+      title: document.getElementById('m-title').value,
+      position: modulePos,
+    });
+    modulePos++;
+    Toast.success('Unit added!');
+    Modal.close('module-modal');
+    document.getElementById('m-title').value = '';
+    openCourse(activeCourseId);
+  } catch(ex) {
+    err.textContent = ex.message; err.style.display = '';
+    btn.textContent = 'Add Unit'; btn.disabled = false;
+  }
+};
+
+// ── Add lesson ────────────────────────────────────────────
+function openLessonModal(moduleId, pos) {
+  activeModuleId = moduleId;
+  lessonPos = pos;
+  Modal.open('lesson-modal');
+}
+
+document.getElementById('lesson-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('lesson-btn');
+  const err = document.getElementById('lesson-err');
+  btn.textContent = 'Adding...'; btn.disabled = true; err.style.display = 'none';
+  try {
+    await API.post(`/courses/modules/${activeModuleId}/content`, {
+      title:       document.getElementById('l-title').value,
+      type:        document.getElementById('l-type').value,
+      position:    lessonPos,
+      durationMin: parseInt(document.getElementById('l-dur').value)||50,
+      body:        { description: document.getElementById('l-body').value },
+      isPublished: true,
+    });
+    Toast.success('Lesson added!');
+    Modal.close('lesson-modal');
+    document.getElementById('lesson-form').reset();
+    document.getElementById('l-dur').value = '50';
+    openCourse(activeCourseId);
+  } catch(ex) {
+    err.textContent = ex.message; err.style.display = '';
+    btn.textContent = 'Add Lesson'; btn.disabled = false;
+  }
+};
+
+// ── Toggle publish ────────────────────────────────────────
+async function toggleCourse(id, isPublished) {
+  try {
+    await API.admin.toggleCourse(id);
+    Toast.success(isPublished ? 'Course unpublished' : '🚀 Course published!');
+    if (activeCourseId === id) openCourse(id);
+    else load();
+  } catch(e) { Toast.error(e.message); }
+}
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+/* ============================================================
+   OmniSkill Center — Landing Page Styles
+   Only styles specific to the public marketing pages.
+   ============================================================ */
+
+@import './variables.css';
+
+/* ── Nav ─────────────────────────────────────────────────── */
+.landing-nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(255,255,255,.95);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 60px; height: var(--nav-h);
+}
+@media (max-width: 768px) {
+  .landing-nav { padding: 0 20px; }
+  .landing-nav .nav-links { display: none; }
+}
+
+/* ── Hero ─────────────────────────────────────────────────── */
+.hero {
+  min-height: 100vh;
+  padding-top: calc(var(--nav-h) + 40px);
+  background: linear-gradient(160deg,#f0f4ff 0%,#e0eaff 40%,#f0f9ff 100%);
+  display: flex; align-items: center;
+  position: relative; overflow: hidden;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-visual { display: none; }
+}
+.hero-h1 {
+  font-family: var(--font-head);
+  font-weight: 900;
+  font-size: clamp(32px, 4.5vw, 58px);
+  line-height: 1.08;
+  color: var(--navy);
+  margin-bottom: 20px;
+}
+.hero-h1 .gradient-text {
+  background: linear-gradient(90deg, var(--blue), var(--sky));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-sub { font-size: 17px; line-height: 1.7; color: var(--text-2); margin-bottom: 10px; }
+.hero-sub-ru { font-size: 14px; font-style: italic; color: var(--text-4); margin-bottom: 32px; }
+
+/* ── Stats bar ───────────────────────────────────────────── */
+.stats-bar {
+  background: var(--navy);
+  padding: 28px 60px;
+  display: flex; justify-content: space-around; flex-wrap: wrap; gap: 20px;
+}
+.stat-value { font-family: var(--font-head); font-weight: 900; font-size: 30px; color: var(--gold); }
+.stat-label { font-size: 13px; color: rgba(255,255,255,.55); margin-top: 3px; }
+
+/* ── Feature grid ────────────────────────────────────────── */
+.feat-grid   { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; }
+.age-grid    { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+.steps-grid  { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; position: relative; }
+.teacher-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 18px; }
+.test-grid   { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; }
+.pricing-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; max-width: 960px; margin: 0 auto; }
+.parent-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.faq-grid    { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 900px) {
+  .feat-grid, .age-grid, .teacher-grid, .test-grid, .pricing-grid { grid-template-columns: 1fr; }
+  .steps-grid { grid-template-columns: 1fr 1fr; }
+  .parent-grid, .faq-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .steps-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Section spacing ─────────────────────────────────────── */
+.landing-section { padding: 90px 60px; }
+@media (max-width: 768px) { .landing-section { padding: 60px 20px; } }
+
+/* ── Pricing toggle ──────────────────────────────────────── */
+.price-toggle {
+  display: flex; align-items: center; gap: 14px; justify-content: center; margin-bottom: 44px;
+}
+.toggle-track {
+  width: 52px; height: 28px;
+  background: var(--blue); border-radius: 99px;
+  position: relative; cursor: pointer; border: none;
+  transition: background var(--transition);
+}
+.toggle-thumb {
+  position: absolute; top: 4px; left: 4px;
+  width: 20px; height: 20px;
+  border-radius: 50%; background: #fff;
+  transition: transform var(--transition);
+}
+.toggle-track.monthly .toggle-thumb { transform: translateX(24px); }
+
+/* ── FAQ items ───────────────────────────────────────────── */
+.faq-item { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); overflow: hidden; }
+.faq-q { padding: 18px 22px; font-family: var(--font-head); font-weight: 700; font-size: 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; color: var(--navy); }
+.faq-q:hover { background: var(--surface-2); }
+.faq-a { padding: 0 22px 18px; font-size: 13px; color: var(--text-2); line-height: 1.7; }
+.faq-item.open .faq-a { display: block; }
+.faq-item:not(.open) .faq-a { display: none; }
+
+/* ── Footer ──────────────────────────────────────────────── */
+.landing-footer { background: var(--navy); color: rgba(255,255,255,.6); padding: 56px 60px 28px; }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 36px; margin-bottom: 44px; }
+.footer-col h4 { font-family: var(--font-head); font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 14px; }
+.footer-col a { display: block; font-size: 13px; margin-bottom: 8px; color: rgba(255,255,255,.5); transition: color var(--transition); }
+.footer-col a:hover { color: var(--sky); }
+.footer-bottom { border-top: 1px solid rgba(255,255,255,.08); padding-top: 22px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+@media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr 1fr; } .landing-footer { padding: 40px 20px 24px; } }
+@media (max-width: 600px) { .footer-grid { grid-template-columns: 1fr; } .footer-bottom { flex-direction: column; gap: 8px; text-align: center; } }

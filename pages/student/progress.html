@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Progress — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/variables.css">
+<link rel="stylesheet" href="../../css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">Progress</h1>
+  </header>
+  <div class="main-content" id="mc">
+    <div class="skeleton" style="height:300px;border-radius:18px"></div>
+  </div>
+</div>
+
+<script src="../../js/config.js"></script>
+<script src="../../js/auth.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/utils.js"></script>
+<script src="../../js/components/toast.js"></script>
+<script src="../../js/components/modal.js"></script>
+<script src="../../js/components/ui.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/page.js"></script>
+<script>
+Page.init({ title: 'Progress', role: 'STUDENT' });
+
+async function load() {
+  try {
+    const d = await API.students.progress();
+    const g = (await API.gamification.myStats()) || {};
+    const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const act=[4,6,3,8,5,2,7]; // weekly activity (lessons)
+    const maxA = Math.max(...act);
+
+    document.getElementById('mc').innerHTML = `
+      <!-- 4 stat cards like prototype -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+        ${[
+          {l:'Всего XP',  v:(g.xp||1240).toLocaleString(), i:'⚡', c:'var(--blue)'},
+          {l:'Уроков',    v:g.totalLessons||47,              i:'📖', c:'var(--green)'},
+          {l:'Серия',     v:(g.streak||14)+' дн.',           i:'🔥', c:'var(--coral)'},
+          {l:'Ср. тест',  v:(g.avgQuizScore||82)+'%',        i:'🎯', c:'var(--purple)'},
+        ].map(s=>`
+          <div class="card" style="padding:16px;text-align:center">
+            <div style="font-size:22px;margin-bottom:5px">${s.i}</div>
+            <div style="font-family:var(--font-head);font-weight:900;font-size:20px;color:${s.c}">${s.v}</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:2px">${s.l}</div>
+          </div>`).join('')}
+      </div>
+
+      <div style="display:grid;grid-template-columns:3fr 2fr;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <!-- Activity chart -->
+          <div class="card" style="padding:20px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:14px">Активность за неделю</div>
+            <div style="display:flex;gap:8px;align-items:flex-end;height:90px">
+              ${days.map((d,i)=>`
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+                  <div style="width:100%;background:linear-gradient(180deg,var(--blue),var(--sky));border-radius:5px;height:${(act[i]/maxA)*100}%;min-height:6px"></div>
+                  <span style="font-size:10px;color:var(--text3)">${d}</span>
+                </div>`).join('')}
+            </div>
+          </div>
+
+          <!-- Subject progress -->
+          <div class="card" style="padding:20px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:12px">Прогресс по предметам</div>
+            ${[
+              {t:'Business English', p:64, c:'var(--blue)'},
+              {t:'JavaScript',       p:38, c:'var(--purple)'},
+              {t:'Speaking',         p:72, c:'var(--green)'},
+              {t:'IELTS Prep',       p:34, c:'var(--gold)'},
+            ].map(c=>`
+              <div style="margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                  <span style="font-size:12px;font-family:var(--font-head);font-weight:600">${c.t}</span>
+                  <span style="font-size:11px;color:${c.c};font-weight:700">${c.p}%</span>
+                </div>
+                ${pbar(c.p, c.c, 8)}
+              </div>`).join('')}
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <!-- XP card -->
+          <div style="background:linear-gradient(135deg,var(--navy),var(--blue));border-radius:18px;padding:18px;color:#fff">
+            <div style="font-size:11px;opacity:.75;margin-bottom:2px">Уровень ${g.level||12}</div>
+            <div style="font-family:var(--font-head);font-weight:900;font-size:26px;margin-bottom:6px">${(g.xp||1240).toLocaleString()} XP</div>
+            <div style="font-size:11px;opacity:.75;margin-bottom:8px">260 XP до уровня ${(g.level||12)+1}</div>
+            ${pbar(82,'rgba(255,255,255,.9)',7,'rgba(255,255,255,.2)')}
+          </div>
+
+          <!-- Badges -->
+          <div class="card" style="padding:16px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;margin-bottom:12px">Значки</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+              ${[
+                {i:'🔥',l:'14 дней',  d:false},
+                {i:'📚',l:'Начитанность',d:false},
+                {i:'⚡',l:'Скорость',  d:false},
+                {i:'🏆',l:'???',       d:true},
+                {i:'🌍',l:'???',       d:true},
+                {i:'💻',l:'???',       d:true},
+              ].map(b=>`
+                <div style="text-align:center;opacity:${b.d?.35:1}">
+                  <div style="width:38px;height:38px;border-radius:11px;margin:0 auto 4px;background:${b.d?'var(--bg2)':'var(--sky-light)'};display:flex;align-items:center;justify-content:center;font-size:19px">${b.i}</div>
+                  <div style="font-size:9px;color:var(--text3);line-height:1.3">${b.l}</div>
+                </div>`).join('')}
+            </div>
+          </div>
+
+          <!-- Streak calendar -->
+          <div class="card" style="padding:16px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;margin-bottom:10px">🔥 Серия</div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">
+              ${Array.from({length:28},(_,i)=>`
+                <div style="width:100%;aspect-ratio:1;border-radius:4px;background:${i<14||[16,17,18,19].includes(i)?'var(--blue)':'var(--bg2)'};opacity:${i<14?0.4+i/28:1}"></div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+load();
+</script>
+</body>
+</html>

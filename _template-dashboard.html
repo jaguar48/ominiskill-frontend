@@ -1,0 +1,82 @@
+<!--
+  ================================================================
+  DASHBOARD PAGE TEMPLATE
+  Copy this structure for every new dashboard page.
+  Only change: <title>, page.init() title/role, and #page-content
+  ================================================================
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page Title — OmniSkill Center</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind (utility classes for rapid layout) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- OmniSkill CSS (design tokens + components) -->
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+
+<!-- Nav root — sidebar + topbar injected here by Sidebar.render() -->
+<div id="app-nav"></div>
+
+<!-- Main content -->
+<main id="main" class="main-content">
+
+  <!-- Page header -->
+  <div class="page-header">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Page Title</h1>
+        <p class="page-sub">Subtitle here</p>
+      </div>
+      <!-- Optional action button -->
+      <button class="btn btn-primary btn-md">+ Action</button>
+    </div>
+  </div>
+
+  <!-- Page content -->
+  <div id="page-content">
+    <!-- your content here -->
+  </div>
+
+</main>
+
+<!-- ── JS: config first, then auth, then api, then utils, then components ── -->
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+
+<script>
+  // 1. Init page (auth check + sidebar render)
+  Page.init({ title: 'Page Title', role: 'STUDENT' });
+
+  // 2. Load data
+  async function load() {
+    UI.setLoading('page-content', UI.skeletons(3));
+    try {
+      const data = await API.students.dashboard();
+      // render data...
+    } catch (err) {
+      UI.setLoading('page-content', UI.error(err.message));
+    }
+  }
+
+  load();
+</script>
+</body>
+</html>

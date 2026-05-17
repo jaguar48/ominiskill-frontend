@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teachers — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">Teachers</h1>
+    <div style="position:relative">
+      <input id="search" placeholder="Поиск учителей..." oninput="dSearch()"
+        style="padding:8px 12px 8px 32px;border-radius:10px;border:1px solid var(--border);font-size:13px;width:220px;outline:none">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2" style="position:absolute;left:10px;top:50%;transform:translateY(-50%)"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+  </header>
+  <div class="main-content">
+    <div id="mc"><div class="skeleton" style="height:300px;border-radius:18px"></div></div>
+    <div id="pager"></div>
+  </div>
+</div>
+
+<!-- Teacher detail modal -->
+<div class="modal-overlay" id="teacher-modal">
+  <div class="modal" style="max-width:540px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h2 class="modal-title" style="margin:0" id="modal-title">Teacher Details</h2>
+      <button onclick="Modal.close('teacher-modal')" style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:6px 10px;cursor:pointer">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'Teachers', role: 'ADMIN' });
+
+const dSearch = debounce(() => load(1), 400);
+let teachersMap = {};
+
+async function load(page=1) {
+  const q = document.getElementById('search').value;
+  try {
+    const res = await API.admin.teachers(page, q);
+    const items = res.data || [];
+    items.forEach(t => { teachersMap[t.id] = t; });
+
+    if (!items.length) {
+      document.getElementById('mc').innerHTML = UI.empty('Учителей не найдено','','👩‍🏫');
+      return;
+    }
+
+    document.getElementById('mc').innerHTML = `
+      <div class="card" style="overflow:hidden">
+        <table class="data-table">
+          <thead><tr>
+            <th>Учитель</th><th>Специализации</th><th>Рейтинг</th>
+            <th>Студентов</th><th>Статус</th><th>Действия</th>
+          </tr></thead>
+          <tbody id="tbody">
+            ${items.map(t => {
+              const verified = t.isVerified;
+              const specs = (t.specializations||[]).slice(0,2);
+              const init = (t.user?.firstName||'T').charAt(0).toUpperCase();
+              return `<tr data-id="${t.id}" style="cursor:pointer">
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--green),#065f46);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-head);font-weight:800;font-size:12px;flex-shrink:0">${init}</div>
+                    <div>
+                      <div style="font-family:var(--font-head);font-weight:700;font-size:13px">${t.user?.firstName} ${t.user?.lastName}</div>
+                      <div style="font-size:11px;color:var(--text3)">${t.user?.email}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><div style="display:flex;flex-wrap:wrap;gap:4px">${specs.map(s => chip(getCategoryMeta(s).label, getCategoryMeta(s).text, getCategoryMeta(s).color)).join('')}</div></td>
+                <td style="font-family:var(--font-head);font-weight:700;color:var(--gold)">${t.rating?.toFixed(1)||'—'} ⭐</td>
+                <td style="font-family:var(--font-head);font-weight:700">${t.totalStudents||0}</td>
+                <td>${chip(verified?'✓ Верифицирован':'Ожидание', verified?'var(--green)':'var(--gold)', verified?'var(--green-light)':'var(--gold-light)')}</td>
+                <td class="action-cell">
+                  ${verified
+                    ? `<button class="unverify-btn" data-id="${t.id}" style="background:var(--coral-light);color:var(--coral);border:1px solid var(--coral);border-radius:8px;padding:5px 10px;font-size:11px;font-family:var(--font-head);font-weight:600;cursor:pointer">Отозвать</button>`
+                    : `<button class="verify-btn" data-id="${t.id}" style="background:var(--green-light);color:var(--green);border:1px solid var(--green);border-radius:8px;padding:5px 10px;font-size:11px;font-family:var(--font-head);font-weight:600;cursor:pointer">Верифицировать</button>`}
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+
+    // Row click → view details
+    document.querySelectorAll('#tbody tr').forEach(tr => {
+      tr.addEventListener('click', e => {
+        if (e.target.closest('button')) return;
+        const t = teachersMap[tr.dataset.id];
+        if (t) viewTeacher(t);
+      });
+    });
+
+    // Verify buttons
+    document.querySelectorAll('.verify-btn').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); verify(btn.dataset.id); });
+    });
+    document.querySelectorAll('.unverify-btn').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); unverify(btn.dataset.id); });
+    });
+
+    document.getElementById('pager').innerHTML = UI.pagination(res.meta, p=>load(p));
+  } catch(e) { Toast.error(e.message); }
+}
+
+function viewTeacher(t) {
+  document.getElementById('modal-title').textContent = `${t.user?.firstName} ${t.user?.lastName}`;
+  const specs = (t.specializations||[]);
+  const langs = (t.languages||[]);
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+      <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--green),#065f46);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-head);font-weight:800;font-size:22px">${(t.user?.firstName||'T').charAt(0)}</div>
+      <div>
+        <div style="font-family:var(--font-head);font-weight:900;font-size:18px">${t.user?.firstName} ${t.user?.lastName}</div>
+        <div style="font-size:13px;color:var(--text3);margin-top:2px">${t.user?.email}</div>
+        <div style="margin-top:6px">${chip(t.isVerified?'✓ Верифицирован':'Ожидание', t.isVerified?'var(--green)':'var(--gold)', t.isVerified?'var(--green-light)':'var(--gold-light)')}</div>
+      </div>
+    </div>
+
+    ${t.bio ? `<div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:16px;padding:12px;background:var(--bg2);border-radius:10px">${t.bio}</div>` : ''}
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+      ${[
+        {l:'Рейтинг',       v:`${t.rating?.toFixed(1)||'—'} ⭐ (${t.totalReviews||0} отзывов)`, c:'var(--gold)'},
+        {l:'Студентов',     v:t.totalStudents||0,                                                  c:'var(--blue)'},
+        {l:'Ставка/час',    v:`$${t.hourlyRateUsd||0}`,                                            c:'var(--green)'},
+        {l:'Языки',         v:langs.join(', ')||'—',                                               c:'var(--text2)'},
+      ].map(s=>`
+        <div style="background:var(--bg2);border-radius:10px;padding:10px 12px">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:3px;font-family:var(--font-head);font-weight:600">${s.l}</div>
+          <div style="font-family:var(--font-head);font-weight:700;font-size:13px;color:${s.c}">${s.v}</div>
+        </div>`).join('')}
+    </div>
+
+    ${specs.length ? `
+      <div style="margin-bottom:16px">
+        <div style="font-size:11px;color:var(--text3);font-family:var(--font-head);font-weight:600;margin-bottom:8px">СПЕЦИАЛИЗАЦИИ</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${specs.map(s => chip(getCategoryMeta(s).label, getCategoryMeta(s).text, getCategoryMeta(s).color)).join('')}
+        </div>
+      </div>` : ''}
+
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="Modal.close('teacher-modal')" class="btn-ghost btn-sm">Закрыть</button>
+      ${t.isVerified
+        ? `<button id="modal-action-btn" style="background:var(--coral-light);color:var(--coral);border:1px solid var(--coral);border-radius:var(--r-btn);padding:7px 14px;font-size:13px;font-family:var(--font-head);font-weight:700;cursor:pointer">Отозвать верификацию</button>`
+        : `<button id="modal-action-btn" style="background:var(--green-light);color:var(--green);border:1px solid var(--green);border-radius:var(--r-btn);padding:7px 14px;font-size:13px;font-family:var(--font-head);font-weight:700;cursor:pointer">Верифицировать</button>`}
+    </div>`;
+
+  document.getElementById('modal-action-btn').onclick = () =>
+    t.isVerified ? unverify(t.id) : verify(t.id);
+
+  Modal.open('teacher-modal');
+}
+
+async function verify(id) {
+  try { await API.admin.verifyTeacher(id); Toast.success('Учитель верифицирован ✅'); Modal.close('teacher-modal'); load(1); }
+  catch(e) { Toast.error(e.message); }
+}
+
+async function unverify(id) {
+  const ok = await Modal.confirm('Отозвать верификацию?', {danger:true, confirmText:'Отозвать'});
+  if (!ok) return;
+  try { await API.admin.unverifyTeacher(id); Toast.success('Верификация отозвана'); Modal.close('teacher-modal'); load(1); }
+  catch(e) { Toast.error(e.message); }
+}
+
+load();
+</script>
+</body>
+</html>

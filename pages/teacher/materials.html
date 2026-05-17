@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Materials — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">Materials</h1>
+    <button class="btn-primary btn-sm" onclick="Modal.open('add-modal')">+ Добавить</button>
+  </header>
+  <div class="main-content" id="mc">
+    <div class="skeleton" style="height:200px;border-radius:18px"></div>
+  </div>
+</div>
+
+<!-- Add material modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-title">Добавить материал</div>
+    <!-- Step 1: Upload -->
+    <div id="step-upload">
+      <div onclick="document.getElementById('mat-file').click()"
+        style="border:2px dashed var(--border);border-radius:14px;padding:32px;text-align:center;cursor:pointer;margin-bottom:16px;transition:border-color .15s"
+        onmouseenter="this.style.borderColor='var(--blue)'"
+        onmouseleave="this.style.borderColor='var(--border)'">
+        <div style="font-size:32px;margin-bottom:8px">📁</div>
+        <div style="font-size:13px;color:var(--text2)">Нажмите для загрузки</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px">PDF, Video, Doc · Макс 5MB</div>
+        <input type="file" id="mat-file" style="display:none" onchange="handleUpload(this)">
+      </div>
+      <div style="text-align:center">
+        <button onclick="addLink()" style="font-size:12px;color:var(--blue);font-weight:600;background:none;border:none;cursor:pointer">Или добавить ссылку</button>
+      </div>
+    </div>
+    <!-- Step 2: Details (after upload) -->
+    <form id="step-details" style="display:none" onsubmit="saveMat(event)">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><label style="font-size:12px;font-weight:600;font-family:var(--font-head);display:block;margin-bottom:5px">Название</label><input id="mat-title" class="form-input" required></div>
+        <div><label style="font-size:12px;font-weight:600;font-family:var(--font-head);display:block;margin-bottom:5px">Описание</label><textarea id="mat-desc" class="form-input" rows="2" style="resize:none"></textarea></div>
+        <div><label style="font-size:12px;font-weight:600;font-family:var(--font-head);display:block;margin-bottom:5px">Тип</label>
+          <select id="mat-type" class="form-input" style="appearance:none">
+            <option>PDF</option><option>VIDEO</option><option>AUDIO</option><option>WORKSHEET</option><option>LINK</option><option>OTHER</option>
+          </select></div>
+        <input type="hidden" id="mat-url">
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button type="button" class="btn-ghost btn-sm" onclick="Modal.close('add-modal')">Отмена</button>
+          <button type="submit" class="btn-primary btn-sm">Сохранить</button>
+        </div>
+      </div>
+    </form>
+    <div id="step-cancel" style="display:flex;justify-content:flex-end;margin-top:12px">
+      <button class="btn-ghost btn-sm" onclick="Modal.close('add-modal')">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'Materials', role: 'TEACHER' });
+const TYPE_ICONS = {PDF:'📄',VIDEO:'🎬',AUDIO:'🎵',WORKSHEET:'📝',LINK:'🔗',OTHER:'📎'};
+
+async function load() {
+  try {
+    const items = await API.materials.mine();
+    document.getElementById('mc').innerHTML = !items.length
+      ? UI.empty('Нет материалов','Добавьте первый ресурс','📁')
+      : `<div class="card" style="overflow:hidden">
+          <table class="data-table">
+            <thead><tr>${['Материал','Тип','Курс','Видимость','Действия'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+            <tbody>
+              ${items.map(m=>`<tr>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:18px">${TYPE_ICONS[m.type]||'📎'}</span>
+                    <div>
+                      <div style="font-family:var(--font-head);font-weight:700;font-size:12px">${m.title}</div>
+                      ${m.description?`<div style="font-size:10px;color:var(--text3)">${m.description}</div>`:''}
+                    </div>
+                  </div>
+                </td>
+                <td><span style="background:var(--sky-light);color:var(--blue);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:600;font-family:var(--font-head)">${m.type}</span></td>
+                <td style="font-size:12px;color:var(--text3)">${m.course?.title||'—'}</td>
+                <td>
+                  <button onclick="togglePublic('${m.id}',${m.isPublic},this)"
+                    style="background:${m.isPublic?'var(--green-light)':'var(--bg2)'};color:${m.isPublic?'var(--green)':'var(--text3)'};border:none;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:600;font-family:var(--font-head);cursor:pointer">
+                    ${m.isPublic?'Публичный':'Приватный'}
+                  </button>
+                </td>
+                <td>
+                  <div style="display:flex;gap:6px">
+                    <a href="${m.url}" target="_blank" style="font-size:11px;color:var(--blue);font-weight:600">Открыть</a>
+                    <button onclick="deleteMat('${m.id}')" style="font-size:11px;color:var(--coral);font-weight:600;background:none;border:none;cursor:pointer">Удалить</button>
+                  </div>
+                </td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+
+async function handleUpload(input) {
+  const file=input.files[0]; if(!file)return;
+  document.getElementById('step-upload').innerHTML='<div style="text-align:center;padding:16px;color:var(--blue);font-family:var(--font-head);font-weight:700">⏳ Загружаю...</div>';
+  document.getElementById('step-cancel').style.display='none';
+  try {
+    const res=await API.upload.material(file);
+    document.getElementById('mat-url').value=res.url;
+    document.getElementById('mat-title').value=file.name.replace(/\.[^/.]+$/,'');
+    document.getElementById('mat-type').value=file.type.includes('video')?'VIDEO':file.type.includes('pdf')?'PDF':'OTHER';
+    document.getElementById('step-upload').style.display='none';
+    document.getElementById('step-details').style.display='block';
+  } catch(e) { Toast.error(e.message); }
+}
+
+function addLink() {
+  const url=prompt('Введите URL:'); if(!url)return;
+  document.getElementById('mat-url').value=url;
+  document.getElementById('mat-type').value='LINK';
+  document.getElementById('step-upload').style.display='none';
+  document.getElementById('step-details').style.display='block';
+  document.getElementById('step-cancel').style.display='none';
+}
+
+async function saveMat(e) {
+  e.preventDefault();
+  try {
+    await API.materials.create({title:document.getElementById('mat-title').value,description:document.getElementById('mat-desc').value||undefined,type:document.getElementById('mat-type').value,url:document.getElementById('mat-url').value});
+    Modal.close('add-modal'); Toast.success('Материал добавлен!'); load();
+  } catch(e) { Toast.error(e.message); }
+}
+
+async function togglePublic(id, isPublic, btn) {
+  try {
+    await API.materials.togglePublic(id);
+    btn.style.background=isPublic?'var(--bg2)':'var(--green-light)';
+    btn.style.color=isPublic?'var(--text3)':'var(--green)';
+    btn.textContent=isPublic?'Приватный':'Публичный';
+  } catch(e) { Toast.error(e.message); }
+}
+
+async function deleteMat(id) {
+  const ok=await Modal.confirm('Удалить этот материал?',{danger:true,confirmText:'Удалить'});
+  if(!ok)return;
+  try { await API.materials.delete(id); Toast.success('Удалено'); load(); } catch(e) { Toast.error(e.message); }
+}
+load();
+</script>
+</body>
+</html>

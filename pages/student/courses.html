@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Skills — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title" id="page-title">English Skills</h1>
+    <div id="topbar-right"></div>
+  </header>
+  <div class="main-content" id="mc">
+    <div class="skeleton" style="height:400px;border-radius:18px"></div>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'English Skills', role: 'STUDENT' });
+
+const SKILL_ICONS = {
+  'Speaking':   {icon:'🎤', label:'Говорение'},
+  'Listening':  {icon:'🎧', label:'Аудирование'},
+  'Reading':    {icon:'📖', label:'Чтение'},
+  'Writing':    {icon:'✍️', label:'Письмо'},
+  'Grammar':    {icon:'📐', label:'Грамматика'},
+  'IELTS':      {icon:'📝', label:'IELTS Prep'},
+};
+
+const COLORS = ['var(--blue)','var(--sky)','var(--green)','var(--purple)','var(--coral)','var(--gold)'];
+
+let enrollments = [];
+let allCourses = [];
+let activeCourse = null;
+
+async function load() {
+  document.getElementById('page-title').textContent = 'English Skills';
+  document.getElementById('topbar-right').innerHTML = '';
+  try {
+    const [enrollRes, coursesRes] = await Promise.all([
+      API.courses.myEnrollments(),
+      API.courses.list(1,'ENGLISH','ADULT'),
+    ]);
+
+    enrollments = Array.isArray(enrollRes) ? enrollRes : (enrollRes.data || []);
+    const englishCourses = Array.isArray(coursesRes) ? coursesRes : (coursesRes.data || []);
+
+    // Also get IELTS courses
+    const ieltsRes = await API.courses.list(1,'IELTS_PREP','ADULT');
+    const ieltsCourses = Array.isArray(ieltsRes) ? ieltsRes : (ieltsRes.data || []);
+    allCourses = [...englishCourses, ...ieltsCourses];
+
+    if (!allCourses.length) {
+      document.getElementById('mc').innerHTML = UI.empty('No courses available yet','Admin is setting up the curriculum','📚');
+      return;
+    }
+
+    // Get user level for banner
+    const user = Auth.getUser();
+    const level = user?.studentProfile?.englishLevel || 'B1';
+    const levelMap = {A1:'A2',A2:'B1',B1:'B2',B2:'C1',C1:'C2',C2:'Native'};
+    const nextLevel = levelMap[level] || 'Advanced';
+
+    document.getElementById('mc').innerHTML = `
+      <!-- Level banner -->
+      <div style="background:linear-gradient(135deg,var(--navy),var(--blue));border-radius:18px;padding:22px 28px;color:#fff;margin-bottom:24px">
+        <div style="font-size:22px;margin-bottom:4px">🇬🇧 Английский язык</div>
+        <div style="font-size:14px;opacity:.8;margin-bottom:14px">Текущий уровень: ${level} Intermediate · Следующий: ${nextLevel} Advanced</div>
+        <div style="background:rgba(255,255,255,.15);border-radius:99px;height:6px;overflow:hidden">
+          <div style="height:100%;width:65%;background:#fff;border-radius:99px"></div>
+        </div>
+      </div>
+
+      <!-- Course cards grid -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+        ${allCourses.map((c,i) => {
+          const color = COLORS[i%COLORS.length];
+          const enroll = enrollments.find(e => e.course?.id === c.id || e.courseId === c.id);
+          const prog = enroll?.progressPercent || 0;
+          const totalLessons = c.modules?.reduce((a,m) => a+(m.contents?.length||0), 0) || c.durationHours || 0;
+          const progColor = prog >= 70 ? 'var(--green)' : prog >= 40 ? 'var(--gold)' : 'var(--coral)';
+
+          // Match icon
+          let icon = '📚';
+          let label = c.title;
+          for (const [key, val] of Object.entries(SKILL_ICONS)) {
+            if (c.title.toLowerCase().includes(key.toLowerCase())) {
+              icon = val.icon;
+              break;
+            }
+          }
+
+          return `
+            <div class="card" style="padding:20px;cursor:pointer;transition:transform .15s" onclick="openCourse('${c.id}')"
+              onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
+              <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px">
+                <div style="font-size:32px">${icon}</div>
+                <span style="font-family:var(--font-head);font-weight:700;font-size:11px;color:${color}">${c.level}</span>
+              </div>
+              <div style="font-family:var(--font-head);font-weight:800;font-size:15px;color:var(--navy);margin-bottom:4px">${c.title.split('—')[0].split('-')[0].trim()}</div>
+              <div style="font-size:12px;color:var(--text3);margin-bottom:14px">${c.description||''}</div>
+              <div style="font-size:12px;color:var(--text3);margin-bottom:8px">${c._count?.enrollments||0} уроков</div>
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div style="flex:1;height:4px;background:var(--bg2);border-radius:99px;overflow:hidden;margin-right:10px">
+                  <div style="height:100%;width:${prog}%;background:${progColor};border-radius:99px;transition:width .6s ease"></div>
+                </div>
+                <span style="font-family:var(--font-head);font-weight:700;font-size:12px;color:${progColor}">${prog}%</span>
+              </div>
+              ${!enroll ? `
+                <button onclick="event.stopPropagation();enroll('${c.id}')"
+                  style="margin-top:12px;width:100%;background:var(--blue);color:#fff;border:none;border-radius:var(--r-btn);padding:8px;font-family:var(--font-head);font-weight:700;font-size:12px;cursor:pointer">
+                  Начать →
+                </button>` : ''}
+            </div>`;
+        }).join('')}
+      </div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+
+// ── Open course detail ─────────────────────────────────────
+async function openCourse(courseId) {
+  activeCourse = courseId;
+  document.getElementById('mc').innerHTML = UI.skeleton(400);
+  document.getElementById('page-title').textContent = '...';
+
+  try {
+    const [course, enrollRes] = await Promise.all([
+      API.courses.getOne(courseId),
+      API.courses.myEnrollments(),
+    ]);
+
+    const enrollments = Array.isArray(enrollRes) ? enrollRes : (enrollRes.data||[]);
+    const myEnroll = enrollments.find(e => e.course?.id === courseId || e.courseId === courseId);
+    const progress = myEnroll?.progressPercent || 0;
+    const completedIds = myEnroll?.completedContentIds || [];
+    const modules = course.modules || [];
+    const totalLessons = modules.reduce((a,m)=>a+(m.contents?.length||0),0);
+    const completedLessons = myEnroll?.completedContents || 0;
+
+    document.getElementById('page-title').textContent = course.title.split('—')[0].trim();
+    document.getElementById('topbar-right').innerHTML = `
+      <button onclick="load()" style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:8px 14px;font-family:var(--font-head);font-weight:600;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Назад
+      </button>`;
+
+    document.getElementById('mc').innerHTML = `
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px">
+        <!-- Left: lesson list -->
+        <div>
+          <!-- Progress bar -->
+          <div class="card" style="padding:18px;margin-bottom:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <div style="font-family:var(--font-head);font-weight:700;font-size:14px">Прогресс</div>
+              <span style="font-family:var(--font-head);font-weight:800;font-size:16px;color:var(--blue)">${progress}%</span>
+            </div>
+            <div style="height:8px;background:var(--bg2);border-radius:99px;overflow:hidden">
+              <div style="height:100%;width:${progress}%;background:linear-gradient(90deg,var(--blue),var(--sky));border-radius:99px;transition:width .6s ease"></div>
+            </div>
+          </div>
+
+          <!-- Curriculum -->
+          <div class="card" style="padding:18px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:var(--navy);margin-bottom:16px">Программа уроков</div>
+            ${modules.map(mod => `
+              <div style="margin-bottom:16px">
+                <div style="font-size:11px;font-family:var(--font-head);font-weight:700;color:var(--text3);margin-bottom:8px;text-transform:uppercase">${mod.title}</div>
+                ${(mod.contents||[]).map((ct, ci) => {
+                  const done = completedIds.includes(ct.id) || (ci < completedLessons);
+                  const typeIcon = {VIDEO:'📹',QUIZ:'📝',READING:'📖',EXERCISE:'✏️',LIVE_LESSON:'🎥'}[ct.type]||'📄';
+                  const typeColor = {VIDEO:'var(--blue)',QUIZ:'var(--gold)',READING:'var(--green)',EXERCISE:'var(--purple)',LIVE_LESSON:'var(--sky)'}[ct.type]||'var(--text3)';
+                  const isNext = !done && ci === completedLessons;
+                  return `
+                    <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;margin-bottom:6px;background:${done?'var(--green-light)':isNext?'var(--sky-light)':'var(--bg2)'}">
+                      <div style="width:28px;height:28px;border-radius:8px;background:${done?'var(--green)':isNext?'var(--blue)':'var(--bg)'};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                        ${done
+                          ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`
+                          : `<span style="font-family:var(--font-head);font-weight:700;font-size:11px;color:${isNext?'#fff':'var(--text3)'}">${ci+1}</span>`}
+                      </div>
+                      <div style="flex:1">
+                        <div style="font-family:var(--font-head);font-weight:600;font-size:13px;color:${done?'var(--text3)':'var(--navy)'};${done?'text-decoration:line-through':''}">${ct.title}</div>
+                        <div style="font-size:11px;color:var(--text3);margin-top:2px">${typeIcon} ${ct.type} · ${ct.durationMin||50} min</div>
+                      </div>
+                      ${isNext ? `<span style="background:var(--blue);color:#fff;border-radius:99px;padding:4px 12px;font-size:11px;font-weight:700;font-family:var(--font-head)">Next</span>` : ''}
+                      ${done ? `<span style="color:var(--green)">✓</span>` : ''}
+                    </div>`;
+                }).join('')}
+              </div>`).join('')}
+          </div>
+        </div>
+
+        <!-- Right: stats + actions -->
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="card" style="padding:16px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:12px">Статистика</div>
+            ${[
+              {l:'Уроков пройдено', v:`${completedLessons}/${totalLessons}`, c:'var(--blue)'},
+              {l:'Время обучения',  v:`${Math.round(completedLessons*50/60*10)/10} ч`,   c:'var(--green)'},
+              {l:'Ср. оценка',      v:`${myEnroll?.averageScore||0}%`,                    c:'var(--purple)'},
+              {l:'Серия',           v:`${Auth.getUser()?.gamification?.streak||0} дней`,  c:'var(--coral)'},
+            ].map((s,i)=>`
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:${i<3?'1px solid var(--border)':'none'}">
+                <span style="font-size:12px;color:var(--text2)">${s.l}</span>
+                <span style="font-family:var(--font-head);font-weight:700;font-size:12px;color:${s.c}">${s.v}</span>
+              </div>`).join('')}
+          </div>
+
+          <button onclick="location.href='/pages/student/schedule.html'"
+            style="background:var(--blue);color:#fff;border:none;border-radius:var(--r-btn);padding:14px;font-family:var(--font-head);font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">
+            📅 Записаться на урок
+          </button>
+
+          <button onclick="location.href='/pages/student/quiz.html'"
+            style="background:var(--bg2);color:var(--text2);border:1px solid var(--border);border-radius:var(--r-btn);padding:14px;font-family:var(--font-head);font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">
+            📝 Пройти тест
+          </button>
+        </div>
+      </div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+
+// ── Enroll in course ───────────────────────────────────────
+async function enroll(courseId) {
+  try {
+    await API.courses.enroll(courseId);
+    Toast.success('Enrolled! Now book a lesson with a teacher.');
+    load();
+  } catch(e) { Toast.error(e.message); }
+}
+
+load();
+</script>
+</body>
+</html>

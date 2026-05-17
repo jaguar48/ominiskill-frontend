@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Lesson — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<style>
+  body { overflow:hidden; }
+  .root { display:flex; flex-direction:column; height:100vh; background:#0f172a; color:#fff; font-family:var(--font-body); }
+  .topbar { height:48px; background:rgba(0,0,0,.4); border-bottom:1px solid rgba(255,255,255,.07); display:flex; align-items:center; padding:0 16px; gap:12px; flex-shrink:0; }
+  .body { flex:1; display:flex; overflow:hidden; }
+  .video-col { width:220px; flex-shrink:0; background:rgba(0,0,0,.2); border-right:1px solid rgba(255,255,255,.07); display:flex; flex-direction:column; gap:10px; padding:10px; }
+  .video-feed { border-radius:12px; overflow:hidden; background:linear-gradient(135deg,#1e3a8a,#0f1f4a); aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; position:relative; }
+  .feed-label { position:absolute; bottom:6px; left:8px; color:rgba(255,255,255,.8); font-size:10px; font-family:var(--font-head); font-weight:600; }
+  .feed-dot { position:absolute; top:6px; right:8px; width:7px; height:7px; border-radius:50%; }
+  .feed-av { width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-family:var(--font-head); font-weight:800; font-size:20px; }
+  .center { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+  .ptabs { display:flex; background:rgba(15,23,42,.8); border-bottom:2px solid rgba(56,189,248,.3); flex-shrink:0; }
+  .ptab { padding:11px 18px; display:flex; align-items:center; gap:6px; background:transparent; color:rgba(255,255,255,.5); border:none; border-bottom:2px solid transparent; font-family:var(--font-head); font-weight:600; font-size:12px; cursor:pointer; white-space:nowrap; transition:all .15s; }
+  .ptab.active { color:var(--sky); border-bottom-color:var(--sky); background:rgba(56,189,248,.08); }
+  .ptab svg { opacity:.5; }
+  .ptab.active svg { opacity:1; }
+  .pbody { flex:1; overflow:hidden; position:relative; }
+  .wb-toolbar { display:flex; align-items:center; gap:8px; padding:8px 14px; background:rgba(0,0,0,.2); border-bottom:1px solid rgba(255,255,255,.06); flex-shrink:0; }
+  .wb-tool-btn { display:flex; align-items:center; gap:5px; padding:5px 11px; border-radius:8px; border:1px solid rgba(255,255,255,.15); background:transparent; color:rgba(255,255,255,.5); font-family:var(--font-head); font-weight:600; font-size:11px; cursor:pointer; }
+  .wb-tool-btn.active { background:rgba(56,189,248,.2); border-color:var(--sky); color:var(--sky); }
+  .wb-color { width:20px; height:20px; border-radius:50%; border:2px solid transparent; cursor:pointer; transition:transform .1s; }
+  .wb-color:hover, .wb-color.active { transform:scale(1.2); border-color:#fff; }
+  .wb-size { border-radius:50%; background:rgba(255,255,255,.2); border:none; cursor:pointer; }
+  .wb-size.active { background:var(--sky); }
+  .sep { width:1px; height:18px; background:rgba(255,255,255,.12); flex-shrink:0; }
+  .controls { height:62px; background:rgba(0,0,0,.35); border-top:1px solid rgba(255,255,255,.06); display:flex; align-items:center; justify-content:center; gap:12px; flex-shrink:0; }
+  .ctrl-btn { width:44px; height:44px; border-radius:50%; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+</style>
+</head>
+<body>
+<div class="root">
+  <div class="topbar">
+    <a href="/pages/student/schedule.html" style="color:rgba(255,255,255,.5);font-size:12px;text-decoration:none;display:flex;align-items:center;gap:4px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      Выход
+    </a>
+    <span style="width:1px;height:14px;background:rgba(255,255,255,.15)"></span>
+    <span id="lesson-title" style="font-family:var(--font-head);font-weight:700;font-size:14px">Business English — Email Writing</span>
+    <span style="background:rgba(239,68,68,.25);color:#fca5a5;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;font-family:var(--font-head);animation:pulse 1.5s infinite">🔴 Live</span>
+    <div style="margin-left:auto">
+      <span id="timer" style="font-family:monospace;font-size:14px;color:var(--sky)">00:00</span>
+    </div>
+  </div>
+  <div class="body">
+    <div class="video-col">
+      <div class="video-feed">
+        <div class="feed-av" id="teacher-av" style="background:linear-gradient(135deg,var(--green),#065f46)">S</div>
+        <div class="feed-label" id="teacher-label">Sarah K. · Teacher</div>
+        <div class="feed-dot" style="background:#10b981"></div>
+      </div>
+      <div class="video-feed" style="background:linear-gradient(135deg,#1a2a4a,#0f172a)">
+        <div class="feed-av" id="student-av" style="background:linear-gradient(135deg,var(--blue),var(--sky))">A</div>
+        <div class="feed-label">Вы</div>
+        <div class="feed-dot" id="student-dot" style="background:#10b981"></div>
+      </div>
+      <div style="flex:1"></div>
+      <div style="color:rgba(255,255,255,.4);font-size:10px;text-align:center">2 участника</div>
+    </div>
+    <div class="center">
+      <div class="ptabs">
+        <button class="ptab active" id="ptab-whiteboard" onclick="switchPanel('whiteboard')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          Board
+        </button>
+        <button class="ptab" id="ptab-materials" onclick="switchPanel('materials')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Materials
+        </button>
+        <button class="ptab" id="ptab-flashcards" onclick="switchPanel('flashcards')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Cards
+        </button>
+        <button class="ptab" id="ptab-exercises" onclick="switchPanel('exercises')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Exercises
+        </button>
+        <button class="ptab" id="ptab-chat" onclick="switchPanel('chat')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          Chat
+        </button>
+        <button class="ptab" id="ptab-notes" onclick="switchPanel('notes')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Notes
+        </button>
+      </div>
+      <div class="pbody" id="pbody">
+        <div id="p-whiteboard" style="height:100%;display:flex;flex-direction:column">
+          <div class="wb-toolbar">
+            <button class="wb-tool-btn active" id="tool-pen" onclick="setTool('pen')">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              Перо
+            </button>
+            <button class="wb-tool-btn" id="tool-eraser" onclick="setTool('eraser')">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 20H7L3 16l10-10 7 7-3.5 3.5"/><path d="M6 17l-3-3"/></svg>
+              Ластик
+            </button>
+            <div class="sep"></div>
+            <button class="wb-color active" id="wc-white"  style="background:#ffffff" onclick="setColor('#ffffff','wc-white')"></button>
+            <button class="wb-color"        id="wc-sky"    style="background:#38bdf8" onclick="setColor('#38bdf8','wc-sky')"></button>
+            <button class="wb-color"        id="wc-gold"   style="background:#f59e0b" onclick="setColor('#f59e0b','wc-gold')"></button>
+            <button class="wb-color"        id="wc-coral"  style="background:#ef4444" onclick="setColor('#ef4444','wc-coral')"></button>
+            <button class="wb-color"        id="wc-green"  style="background:#10b981" onclick="setColor('#10b981','wc-green')"></button>
+            <button class="wb-color"        id="wc-purple" style="background:#a78bfa" onclick="setColor('#a78bfa','wc-purple')"></button>
+            <button class="wb-color"        id="wc-gray"   style="background:#94a3b8" onclick="setColor('#94a3b8','wc-gray')"></button>
+            <button class="wb-color"        id="wc-dark"   style="background:#475569" onclick="setColor('#475569','wc-dark')"></button>
+            <div class="sep"></div>
+            <button class="wb-size active" id="ws-sm" onclick="setSize(2,'ws-sm')" style="width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3);border:2px solid transparent;cursor:pointer;transition:all .1s"></button>
+            <button class="wb-size"        id="ws-md" onclick="setSize(4,'ws-md')" style="width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.3);border:2px solid transparent;cursor:pointer;transition:all .1s"></button>
+            <button class="wb-size"        id="ws-lg" onclick="setSize(8,'ws-lg')" style="width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.3);border:2px solid transparent;cursor:pointer;transition:all .1s"></button>
+            <div style="margin-left:auto">
+              <button onclick="clearWb()" style="padding:5px 12px;border-radius:7px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#fca5a5;font-size:11px;font-family:var(--font-head);font-weight:600;cursor:pointer">Очистить</button>
+            </div>
+          </div>
+          <div style="flex:1;position:relative;background:#1a2744;overflow:hidden;cursor:crosshair">
+            <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:.06;pointer-events:none">
+              <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#fff" stroke-width="0.5"/></pattern></defs>
+              <rect width="100%" height="100%" fill="url(#grid)"/>
+            </svg>
+            <div style="position:absolute;top:22px;left:22px;color:rgba(255,255,255,.75);font-family:var(--font-head);font-size:14px;pointer-events:none;z-index:0">
+              <div style="font-size:11px;opacity:.5;margin-bottom:8px">📋 Sarah's Board</div>
+              <div style="color:var(--sky);font-weight:700;margin-bottom:8px">Formal Email Structure:</div>
+              <div style="font-size:13px;line-height:2.1">
+                1. Subject line — clear &amp; specific<br>
+                2. Greeting: "Dear Mr./Ms. [Last Name],"<br>
+                3. Opening: state purpose<br>
+                4. Body: main content<br>
+                5. Close: "Yours sincerely," / "Best regards,"
+              </div>
+            </div>
+            <svg id="wb-svg" style="position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;z-index:1"
+              onmousedown="wbDown(event)" onmousemove="wbMove(event)"
+              onmouseup="wbUp()" onmouseleave="wbUp()"></svg>
+          </div>
+        </div>
+        <div id="p-materials" style="display:none;height:100%;overflow-y:auto;padding:16px">
+          <div style="font-family:var(--font-head);font-weight:700;font-size:13px;color:rgba(255,255,255,.7);margin-bottom:14px">📁 Материалы урока</div>
+          <div id="mat-list"></div>
+          <div id="mat-preview" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:20px;margin-top:14px">
+            <div style="color:rgba(255,255,255,.5);font-size:11px;margin-bottom:10px">Business Email Templates — Стр. 1</div>
+            <div style="background:rgba(255,255,255,.07);border-radius:10px;padding:18px;color:rgba(255,255,255,.8);font-size:13px;line-height:1.9">
+              <div style="color:var(--sky);font-family:var(--font-head);font-weight:700;font-size:14px;margin-bottom:10px">Business Email Templates</div>
+              <strong>Template 1: Making an Enquiry</strong><br>
+              <em style="opacity:.7">Subject: Enquiry Regarding [Product/Service]</em>
+              <div style="margin-top:8px">Dear Mr./Ms. [Last Name],<br>I am writing to enquire about [item]. Could you please provide further information?<br>I look forward to hearing from you.<br>Yours sincerely,<br>[Your Name]</div>
+            </div>
+          </div>
+        </div>
+        <div id="p-flashcards" style="display:none;height:100%;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px">
+          <div style="color:rgba(255,255,255,.5);font-size:13px;margin-bottom:18px" id="fc-counter">1 / 5 карточек</div>
+          <div id="fc-card" onclick="flipCard()" style="width:100%;max-width:400px;height:200px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:24px;text-align:center;margin-bottom:18px;transition:background .2s">
+            <div id="fc-label" style="font-size:11px;color:rgba(255,255,255,.4);margin-bottom:8px">Нажмите для перевода</div>
+            <div id="fc-text" style="font-family:var(--font-head);font-weight:800;font-size:26px;color:#fff"></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center">
+            <button onclick="prevCard()" style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.1);border:none;color:#fff;font-size:18px;cursor:pointer">←</button>
+            <div id="fc-dots" style="display:flex;gap:6px"></div>
+            <button onclick="nextCard()" style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.1);border:none;color:#fff;font-size:18px;cursor:pointer">→</button>
+          </div>
+        </div>
+        <div id="p-exercises" style="display:none;height:100%;overflow-y:auto;padding:16px">
+          <div style="font-family:var(--font-head);font-weight:700;font-size:13px;color:rgba(255,255,255,.7);margin-bottom:14px">📝 Упражнения урока</div>
+          <div id="ex-list"></div>
+        </div>
+        <div id="p-chat" style="display:none;height:100%;display:none;flex-direction:column">
+          <div id="chat-msgs" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px"></div>
+          <div style="padding:10px 12px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:8px;flex-shrink:0">
+            <input id="chat-inp" placeholder="Напишите сообщение..." onkeydown="if(event.key==='Enter')sendMsg()"
+              style="flex:1;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font-size:13px;color:#fff;outline:none;font-family:var(--font-body)">
+            <button onclick="sendMsg()" style="width:36px;height:36px;border-radius:9px;background:var(--blue);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="p-notes" style="display:none;height:100%;padding:14px;display:none;flex-direction:column">
+          <div style="color:rgba(255,255,255,.5);font-size:11px;margin-bottom:8px;font-family:var(--font-head);font-weight:600">📝 ЗАМЕТКИ УРОКА</div>
+          <textarea id="notes-ta" placeholder="Пишите заметки здесь..."
+            style="flex:1;border:none;background:rgba(255,255,255,.04);font-size:13px;line-height:1.7;resize:none;color:rgba(255,255,255,.85);border-radius:12px;padding:12px;font-family:var(--font-body);min-height:200px;outline:none"></textarea>
+          <button onclick="saveNotes()" style="margin-top:8px;align-self:flex-start;background:var(--blue);color:#fff;border:none;border-radius:8px;padding:7px 16px;font-family:var(--font-head);font-weight:700;font-size:12px;cursor:pointer">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="mic-btn" class="ctrl-btn" onclick="toggleMic()" style="background:rgba(255,255,255,.12)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+    <button id="cam-btn" class="ctrl-btn" onclick="toggleCam()" style="background:rgba(255,255,255,.12)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+    </button>
+    <button id="hand-btn" class="ctrl-btn" onclick="toggleHand()" style="background:rgba(255,255,255,.12);font-size:18px">✋</button>
+    <button style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-family:var(--font-head);font-weight:700;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Экран
+    </button>
+    <button onclick="leaveLesson()" style="background:#dc2626;color:#fff;border:none;border-radius:22px;padding:11px 24px;font-family:var(--font-head);font-weight:700;font-size:13px;cursor:pointer">Покинуть</button>
+  </div>
+</div>
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script>
+Auth.requireAuth('/login.html');
+
+// Student: logged-in user av shown on student feed, teacher stays fixed
+const user = Auth.getUser();
+if (user) {
+  const init = (user.firstName||'A').charAt(0).toUpperCase();
+  document.getElementById('student-av').textContent = init;
+}
+
+let secs = 0;
+setInterval(() => {
+  secs++;
+  const m = String(Math.floor(secs/60)).padStart(2,'0');
+  const s = String(secs%60).padStart(2,'0');
+  document.getElementById('timer').textContent = m+':'+s;
+}, 1000);
+
+const PANELS = ['whiteboard','materials','flashcards','exercises','chat','notes'];
+function switchPanel(id) {
+  PANELS.forEach(p => {
+    document.getElementById('ptab-'+p).classList.toggle('active', p===id);
+    const el = document.getElementById('p-'+p);
+    if (el) el.style.display = p===id
+      ? (['flashcards','chat','notes'].includes(p) ? 'flex' : (p==='whiteboard'?'flex':'block'))
+      : 'none';
+  });
+  if (id==='flashcards') renderCard();
+  if (id==='chat') renderChat();
+  if (id==='exercises') renderExercises();
+  if (id==='materials') renderMaterials();
+}
+
+let wbColor = '#ffffff', wbSize = 2, wbErasing = false;
+let wbDrawing = false;
+const wbSvg = document.getElementById('wb-svg');
+let currentPath = null;
+
+function setTool(t) {
+  wbErasing = t === 'eraser';
+  document.getElementById('tool-pen').classList.toggle('active', !wbErasing);
+  document.getElementById('tool-eraser').classList.toggle('active', wbErasing);
+}
+function setColor(c, btnId) {
+  wbColor = c; wbErasing = false; setTool('pen');
+  document.querySelectorAll('.wb-color').forEach(b => b.classList.remove('active'));
+  document.getElementById(btnId).classList.add('active');
+}
+function setSize(s, btnId) {
+  wbSize = s;
+  document.querySelectorAll('.wb-size').forEach(b => { b.classList.remove('active'); b.style.background='rgba(255,255,255,.3)'; b.style.borderColor='transparent'; });
+  const btn = document.getElementById(btnId);
+  btn.classList.add('active'); btn.style.background='var(--sky)'; btn.style.borderColor='#fff';
+}
+function clearWb() { wbSvg.innerHTML = ''; }
+
+function wbDown(e) {
+  wbDrawing = true;
+  const r = wbSvg.getBoundingClientRect();
+  currentPath = document.createElementNS('http://www.w3.org/2000/svg','polyline');
+  currentPath.setAttribute('fill','none');
+  currentPath.setAttribute('stroke', wbErasing ? '#1a2744' : wbColor);
+  currentPath.setAttribute('stroke-width', wbErasing ? 20 : wbSize);
+  currentPath.setAttribute('stroke-linecap','round');
+  currentPath.setAttribute('stroke-linejoin','round');
+  currentPath.setAttribute('points',`${e.clientX-r.left},${e.clientY-r.top}`);
+  wbSvg.appendChild(currentPath);
+}
+function wbMove(e) {
+  if (!wbDrawing || !currentPath) return;
+  const r = wbSvg.getBoundingClientRect();
+  currentPath.setAttribute('points', currentPath.getAttribute('points') + ` ${e.clientX-r.left},${e.clientY-r.top}`);
+}
+function wbUp() { wbDrawing = false; currentPath = null; }
+
+const MATS = [{title:'Business Email Templates',type:'PDF',pages:8},{title:'Formal Phrases Handout',type:'PDF',pages:3},{title:'Email Writing Guide',type:'PDF',pages:12}];
+let activeMat = 0;
+function renderMaterials() {
+  document.getElementById('mat-list').innerHTML = MATS.map((m,i) => `
+    <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:8px;background:rgba(239,68,68,.18);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">📄</div>
+      <div style="flex:1"><div style="font-size:13px;font-family:var(--font-head);font-weight:600">${m.title}</div><div style="font-size:10px;color:rgba(255,255,255,.4)">${m.type} · ${m.pages} стр.</div></div>
+      <button onclick="activeMat=${i}" style="background:${i===activeMat?'var(--sky)':'rgba(56,189,248,.14)'};border:1px solid rgba(56,189,248,.3);border-radius:7px;padding:5px 10px;color:${i===activeMat?'var(--navy)':'var(--sky)'};font-family:var(--font-head);font-weight:700;font-size:11px;cursor:pointer">${i===activeMat?'Открыт':'Открыть'}</button>
+    </div>`).join('');
+}
+
+const CARDS = [{front:'Sincerely',back:'С уважением (формальное)'},{front:'Regarding',back:'Относительно / По поводу'},{front:'Please find attached',back:'В приложении вы найдёте'},{front:'I am writing to inquire',back:'Я пишу, чтобы узнать'},{front:'Looking forward to hearing',back:'С нетерпением жду ответа'}];
+let fcIdx = 0, fcFlipped = false;
+function renderCard() {
+  const c = CARDS[fcIdx];
+  document.getElementById('fc-text').textContent = fcFlipped ? c.back : c.front;
+  document.getElementById('fc-label').textContent = fcFlipped ? 'Перевод' : 'Нажмите для перевода';
+  document.getElementById('fc-card').style.background = fcFlipped ? 'linear-gradient(135deg,var(--blue),var(--sky))' : 'rgba(255,255,255,.07)';
+  document.getElementById('fc-counter').textContent = `${fcIdx+1} / ${CARDS.length} карточек`;
+  document.getElementById('fc-dots').innerHTML = CARDS.map((_,i) => `<div style="width:8px;height:8px;border-radius:50%;background:${i===fcIdx?'var(--sky)':'rgba(255,255,255,.2)'}"></div>`).join('');
+}
+function flipCard() { fcFlipped=!fcFlipped; renderCard(); }
+function prevCard() { fcIdx=Math.max(0,fcIdx-1); fcFlipped=false; renderCard(); }
+function nextCard() { fcIdx=Math.min(CARDS.length-1,fcIdx+1); fcFlipped=false; renderCard(); }
+
+const EXERCISES = [{q:"Fill in: 'I am writing to ___ about your order.'",opts:['inquire','ask','say','tell'],a:'inquire'},{q:'Most formal greeting?',opts:['Hi John!','Dear Mr. Smith,','Hello John,','Hey!'],a:'Dear Mr. Smith,'},{q:'Best formal closing?',opts:['Bye!','Cheers,','Yours faithfully,','See ya'],a:'Yours faithfully,'}];
+const exAns = {};
+function renderExercises() {
+  document.getElementById('ex-list').innerHTML = EXERCISES.map((ex,ei) => `
+    <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:15px;margin-bottom:11px">
+      <div style="color:rgba(255,255,255,.85);font-size:13px;font-family:var(--font-head);font-weight:600;margin-bottom:11px">${ei+1}. ${ex.q}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+        ${ex.opts.map(o=>{const sel=exAns[ei]===o,correct=sel&&o===ex.a,wrong=sel&&o!==ex.a;return`<button onclick="answerEx(${ei},'${o.replace(/'/g,"&#39;")}')" style="padding:9px 11px;border-radius:9px;font-family:var(--font-head);font-weight:600;font-size:11px;background:${correct?'rgba(16,185,129,.2)':wrong?'rgba(239,68,68,.2)':sel?'rgba(56,189,248,.2)':'rgba(255,255,255,.05)'};border:1px solid ${correct?'#10b981':wrong?'#ef4444':sel?'var(--sky)':'rgba(255,255,255,.1)'};color:${correct?'#6ee7b7':wrong?'#fca5a5':sel?'var(--sky)':'rgba(255,255,255,.7)'};cursor:pointer;text-align:left">${o}</button>`;}).join('')}
+      </div>
+      ${exAns[ei]?`<div style="margin-top:7px;font-size:11px;font-weight:600;color:${exAns[ei]===ex.a?'#6ee7b7':'#fca5a5'}">${exAns[ei]===ex.a?'✓ Верно!':'✗ Правильный ответ: '+ex.a}</div>`:''}
+    </div>`).join('');
+}
+function answerEx(i,ans) { exAns[i]=ans; renderExercises(); }
+
+let msgs = [{from:'teacher',name:'Sarah',text:'Добро пожаловать! Сегодня работаем с деловыми письмами.'},{from:'student',name:'Вы',text:'Отлично! Мне нужно написать письмо менеджеру.'},{from:'teacher',name:'Sarah',text:'Начнём с приветствий. Посмотрите на доску.'}];
+function renderChat() {
+  const el = document.getElementById('chat-msgs'); if (!el) return;
+  el.innerHTML = msgs.map(m=>`<div style="display:flex;flex-direction:column;align-self:${m.from==='student'?'flex-end':'flex-start'}">${m.from==='teacher'?`<div style="font-size:10px;color:rgba(255,255,255,.4);margin-bottom:2px;font-weight:600">${m.name}</div>`:''}<div style="max-width:80%;padding:9px 12px;font-size:13px;line-height:1.5;${m.from==='student'?'background:linear-gradient(135deg,var(--blue),var(--sky));color:#fff;border-radius:14px 14px 4px 14px':'background:rgba(255,255,255,.09);color:#fff;border-radius:14px 14px 14px 4px'}">${m.text}</div></div>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+function sendMsg() {
+  const inp=document.getElementById('chat-inp'); const text=inp.value.trim(); if(!text)return;
+  msgs.push({from:'student',name:'Вы',text}); inp.value=''; renderChat();
+  setTimeout(()=>{msgs.push({from:'teacher',name:'Sarah',text:'Хорошо! 👍'});renderChat();},900);
+}
+
+function saveNotes() {
+  localStorage.setItem('lesson_notes', document.getElementById('notes-ta').value);
+  if (typeof Toast !== 'undefined') Toast.success('Заметки сохранены!');
+}
+document.getElementById('notes-ta').value = localStorage.getItem('lesson_notes')||'';
+
+let micOn=true, camOn=true, handUp=false;
+function toggleMic()  { micOn=!micOn;   document.getElementById('mic-btn').style.background=micOn?'rgba(255,255,255,.12)':'var(--coral)'; }
+function toggleCam()  { camOn=!camOn;   document.getElementById('cam-btn').style.background=camOn?'rgba(255,255,255,.12)':'var(--coral)'; }
+function toggleHand() { handUp=!handUp; document.getElementById('hand-btn').style.background=handUp?'var(--gold)':'rgba(255,255,255,.12)'; }
+function leaveLesson() { if(confirm('Покинуть урок?')) location.href='/pages/student/schedule.html'; }
+</script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Earnings — OmniSkill Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<div id="app-nav"></div>
+<div class="main-wrap">
+  <header class="page-topbar">
+    <h1 class="page-topbar-title">Earnings</h1>
+  </header>
+  <div class="main-content" id="mc">
+    <div class="skeleton" style="height:400px;border-radius:18px"></div>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/components/toast.js"></script>
+<script src="/js/components/modal.js"></script>
+<script src="/js/components/ui.js"></script>
+<script src="/js/components/sidebar.js"></script>
+<script src="/js/page.js"></script>
+<script>
+Page.init({ title: 'Earnings', role: 'TEACHER' });
+
+async function load() {
+  try {
+    const e = await API.earnings.mine();
+    const s = e.summary || {};
+    const byMonth = e.byMonth || [];
+    const txns = e.transactions || [];
+
+    // Mock monthly data if empty
+    const months = byMonth.length ? byMonth : [
+      {month:'Дек',amount:180},{month:'Янв',amount:195},{month:'Фев',amount:210},
+      {month:'Мар',amount:225},{month:'Апр',amount:255},{month:'Май',amount:s.totalEarned||284},
+    ];
+    const maxM = Math.max(...months.map(m=>m.amount), 1);
+
+    document.getElementById('mc').innerHTML = `
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <!-- Monthly chart — exact from AdminDash prototype -->
+          <div class="card" style="padding:20px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:16px">Доход по месяцам ($)</div>
+            <div style="display:flex;gap:10px;align-items:flex-end;height:110px">
+              ${months.map((m,i)=>{
+                const isLast = i===months.length-1;
+                return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px">
+                  <span style="font-size:9px;color:${isLast?'var(--blue)':'var(--text3)'};font-family:var(--font-head);font-weight:600">$${m.amount}</span>
+                  <div style="width:100%;background:${isLast?'linear-gradient(180deg,var(--blue),var(--sky))':'var(--bg2)'};border-radius:5px 5px 0 0;height:${(m.amount/maxM)*100}%;min-height:6px"></div>
+                  <span style="font-size:10px;color:${isLast?'var(--blue)':'var(--text3)'};font-weight:${isLast?700:400}">${m.month}</span>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Transaction history -->
+          <div class="card" style="padding:18px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:12px">История транзакций</div>
+            ${!txns.length ? `<div style="font-size:13px;color:var(--text3);text-align:center;padding:16px 0">Транзакций пока нет</div>` :
+              txns.slice(0,8).map((t,i)=>`
+                <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:${i<txns.length-1?'1px solid var(--border)':'none'}">
+                  <div style="flex:1">
+                    <div style="font-family:var(--font-head);font-weight:600;font-size:12px">${t.description}</div>
+                    <div style="font-size:10px;color:var(--text3)">${formatDate(t.createdAt)}</div>
+                  </div>
+                  <div style="font-family:var(--font-head);font-weight:800;font-size:14px;color:${t.type==='WITHDRAWAL'?'var(--coral)':'var(--green)'}">
+                    ${t.type==='WITHDRAWAL'?'-':'+'} $${Number(t.amountUsd).toFixed(2)}
+                  </div>
+                </div>`).join('')}
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <!-- Earnings card — green gradient like TeacherDash -->
+          <div style="background:linear-gradient(135deg,#065f46,var(--green));border-radius:18px;padding:18px;color:#fff">
+            <div style="font-size:11px;opacity:.75;margin-bottom:2px">Всего заработано</div>
+            <div style="font-family:var(--font-head);font-weight:900;font-size:28px;margin-bottom:4px">$${(s.totalEarned||0).toFixed(2)}</div>
+            <div style="font-size:11px;opacity:.75;margin-bottom:8px">${s.completedLessons||0} уроков · $${s.hourlyRate||0}/ур.</div>
+            <div style="background:rgba(255,255,255,.2);border-radius:99px;height:6px;overflow:hidden"><div style="height:100%;width:75%;background:rgba(255,255,255,.9);border-radius:99px"></div></div>
+          </div>
+
+          <!-- Stats card -->
+          <div class="card" style="padding:14px">
+            ${[
+              {l:'Этот месяц',    v:`$${(s.thisMonth||0).toFixed(2)}`, c:'var(--green)'},
+              {l:'Ставка/час',    v:`$${s.hourlyRate||0}`,              c:'var(--blue)'},
+              {l:'Уроков всего',  v:s.completedLessons||0,               c:'var(--purple)'},
+              {l:'Студентов',     v:s.totalStudents||0,                   c:'var(--gold)'},
+            ].map((row,i)=>`
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:${i<3?'1px solid var(--border)':'none'}">
+                <span style="font-size:12px;color:var(--text2)">${row.l}</span>
+                <span style="font-family:var(--font-head);font-weight:700;font-size:12px;color:${row.c}">${row.v}</span>
+              </div>`).join('')}
+          </div>
+
+          <!-- Update rate -->
+          <div class="card" style="padding:14px">
+            <div style="font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--navy);margin-bottom:10px">Изменить ставку</div>
+            <div style="display:flex;gap:8px">
+              <input type="number" id="rate" value="${s.hourlyRate||25}" min="1" max="500"
+                style="flex:1;padding:8px 12px;border-radius:10px;border:1px solid var(--border);font-size:13px;outline:none">
+              <button class="btn-primary btn-sm" onclick="updateRate()">$/ч</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  } catch(e) { Toast.error(e.message); }
+}
+
+async function updateRate() {
+  const rate = +document.getElementById('rate').value;
+  try { await API.teachers.updateProfile({ hourlyRateUsd: rate }); Toast.success('Ставка обновлена!'); }
+  catch(e) { Toast.error(e.message); }
+}
+load();
+</script>
+</body>
+</html>
